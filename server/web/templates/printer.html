@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ printer.name or printer.device_address }} — Little Printer{% endblock %}
+{% block content %}
+<div class="printer-header">
+  <h1>{{ printer.name or printer.device_address }}</h1>
+  <span class="status {% if is_online %}online{% else %}offline{% endif %}">
+    {% if is_online %}Online{% else %}Offline{% endif %}
+  </span>
+</div>
+
+<a href="/printer/{{ printer.id }}/print" class="btn" style="margin-top:1.25rem">Print something</a>
+
+<h2>Print history</h2>
+{% if messages %}
+<table class="message-table">
+  <thead>
+    <tr><th>Time</th><th>Sender</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for msg in messages %}
+  <tr>
+    <td>{{ msg.created.strftime("%Y-%m-%d %H:%M") }}</td>
+    <td>{{ msg.sender_name }}</td>
+    <td>
+      {% if msg.failure_message %}
+        <span class="status offline">Failed</span>
+      {% elif msg.response_timestamp %}
+        <span class="status online">Printed</span>
+      {% else %}
+        <span style="color:var(--text-muted); font-size:0.85rem">Pending</span>
+      {% endif %}
+    </td>
+    <td>
+      <form method="POST" action="/printer/{{ printer.id }}/message/{{ msg.id }}/reprint">
+        <button type="submit" class="btn btn-small btn-secondary">Reprint</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p style="color:var(--text-muted); font-size:0.9rem">No prints yet.</p>
+{% endif %}
+
+<h2>Print keys</h2>
+{% if printer.print_keys %}
+<ul class="print-key-list">
+  {% for key in printer.print_keys %}
+  <li>
+    <code>/printkey/{{ key.secret }}</code>
+    <span style="color:var(--text-muted)">{{ key.label or "unlabelled" }}</span>
+    <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/delete" style="margin:0">
+      <button type="submit" class="btn btn-small btn-danger">Delete</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p style="color:var(--text-muted); font-size:0.9rem">No print keys yet.</p>
+{% endif %}
+<form method="POST" action="/printer/{{ printer.id }}/printkey/add" style="margin-top:0.75rem">
+  <button type="submit" class="btn btn-secondary">Add print key</button>
+</form>
+{% endblock %}

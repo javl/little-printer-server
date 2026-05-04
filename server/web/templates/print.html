@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Print — {{ printer.name or printer.device_address }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Print to {{ printer.name or printer.device_address }}</h1>
+
+  {% if not is_online %}
+  <div class="flash">Printer is currently offline.</div>
+  {% endif %}
+
+  <form method="POST" action="/printer/{{ printer.id }}/print" enctype="multipart/form-data">
+    <label>PNG image (384px wide, black and white)
+      <input type="file" name="file" accept="image/*" required>
+    </label>
+    <button type="submit" {% if not is_online %}disabled{% endif %}>Send to printer</button>
+  </form>
+
+  <p><a href="/printer/{{ printer.id }}">Back</a></p>
+</div>
+{% endblock %}

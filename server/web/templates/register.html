@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Create account — Little Printer{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Create account</h1>
+  <form method="POST" action="/login/register">
+    <label>Email
+      <input type="email" name="email" required autofocus>
+    </label>
+    <label>Username
+      <input type="text" name="username" required minlength="2" maxlength="64">
+    </label>
+    <label>Password
+      <input type="password" name="password" required minlength="8">
+    </label>
+    <label>Confirm password
+      <input type="password" name="password_confirm" required>
+    </label>
+    <button type="submit">Create account</button>
+    <p class="form-link"><a href="/login/login">Already have an account?</a></p>
+  </form>
+</div>
+{% endblock %}

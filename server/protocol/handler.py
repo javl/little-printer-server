@@ -1,0 +1,148 @@
+"""WebSocket handler for bridge connections."""
+import json
+import logging
+from typing import Annotated
+
+from fastapi import WebSocket, WebSocketDisconnect
+from sqlalchemy.orm import Session
+
+from server.coding import decoders, encoders
+from server.models.hardware import Printer, ClaimCode, Bridge
+from server.models.messages import Message
+from server.protocol import registry
+from server.db import SessionLocal
+
+logger = logging.getLogger(__name__)
+
+
+def _get_db() -> Session:
+    return SessionLocal()
+
+
+async def accept(websocket: WebSocket) -> None:
+    await websocket.accept(subprotocol="little-printer-v1")
+
+    # First message must be bridge_online
+    try:
+        raw = await websocket.receive_text()
+        data = json.loads(raw)
+    except Exception as e:
+        logger.warning("Bridge sent invalid first message: %s", e)
+        await websocket.close()
+        return
+
+    msg = decoders.decode_message(data)
+    if not isinstance(msg, decoders.BridgeOnline):
+        logger.warning("Expected bridge_online, got %s", type(msg).__name__)
+        await websocket.close()
+        return
+
+    bridge_conn = registry.BridgeConn(
+        websocket=websocket,
+        address=msg.bridge_address,
+    )
+    registry.register(bridge_conn)
+
+    db = _get_db()
+    try:
+        _ensure_bridge(db, msg.bridge_address)
+
+        async for raw in _message_iter(websocket):
+            try:
+                data = json.loads(raw)
+            except json.JSONDecodeError:
+                logger.warning("Bridge %s sent invalid JSON", msg.bridge_address)
+                continue
+            await _dispatch(bridge_conn, decoders.decode_message(data), db)
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        logger.exception("Bridge %s error: %s", msg.bridge_address, e)
+    finally:
+        registry.deregister(msg.bridge_address)
+        db.close()
+
+
+async def _message_iter(websocket: WebSocket):
+    while True:
+        try:
+            yield await websocket.receive_text()
+        except WebSocketDisconnect:
+            return
+
+
+async def _dispatch(bridge: registry.BridgeConn, msg, db: Session) -> None:
+    if isinstance(msg, decoders.PrinterJoinRequest):
+        await _handle_join_request(bridge, msg, db)
+
+    elif isinstance(msg, decoders.PrinterConnected):
+        bridge.mark_alive(msg.device_address)
+        _phone_home(db, msg.device_address, msg.device_address)
+
+    elif isinstance(msg, decoders.PrinterDisconnected):
+        bridge.mark_dead(msg.device_address)
+
+    elif isinstance(msg, decoders.PrinterEvent):
+        bridge.mark_alive(msg.device_address)
+        sub = decoders.decode_printer_event(msg.device_address, msg.payload)
+        if isinstance(sub, decoders.DidPrint):
+            Message.ack(db, sub.print_id, 0)
+
+    elif isinstance(msg, decoders.PrintAck):
+        if not msg.success:
+            # Mark as failed — we don't know the print_id here without
+            # tracking pending commands; bridge sends command_id back
+            logger.warning("Print command %d failed", msg.command_id)
+
+    elif isinstance(msg, decoders.KeyAck):
+        if not msg.success:
+            logger.warning("add_key command %d failed", msg.command_id)
+
+    elif isinstance(msg, decoders.UnknownMessage):
+        logger.debug("Unknown message: %s", msg.data.get("type"))
+
+
+async def _handle_join_request(
+    bridge: registry.BridgeConn,
+    msg: decoders.PrinterJoinRequest,
+    db: Session,
+) -> None:
+    bridge.mark_alive(msg.device_address)
+    _phone_home(db, msg.device_address, msg.device_address)
+
+    claim = db.query(ClaimCode).filter_by(hardware_xor=msg.hardware_xor).first()
+    if claim is None:
+        logger.info("Printer %s joined but no claim code found", msg.device_address)
+        return
+
+    command_id = Message.get_next_print_id(db)
+    cmd = encoders.encode_add_key(command_id, msg.device_address, claim.claim_code)
+    await bridge.send(cmd)
+    logger.info("Sent encryption key to bridge for printer %s", msg.device_address)
+
+
+def _phone_home(db: Session, device_address: str, hardware_address: str) -> None:
+    """Register printer on first seen; auto-claim if matching ClaimCode exists."""
+    from server.coding.bitshuffle import hardware_xor_from_device_address
+    xor = hardware_xor_from_device_address(device_address)
+
+    printer = db.query(Printer).filter_by(device_address=device_address).first()
+    if printer is None:
+        printer = Printer(device_address=device_address, hardware_xor=xor)
+        db.add(printer)
+        db.flush()
+
+    if printer.owner_id is None:
+        claim = db.query(ClaimCode).filter_by(hardware_xor=xor).first()
+        if claim is not None and printer.used_claim_code is None:
+            printer.used_claim_code = claim.claim_code
+            printer.owner_id = claim.by_id
+            printer.name = claim.name
+
+    db.commit()
+
+
+def _ensure_bridge(db: Session, bridge_address: str) -> None:
+    if not db.query(Bridge).filter_by(bridge_address=bridge_address).first():
+        db.add(Bridge(bridge_address=bridge_address))
+        db.commit()

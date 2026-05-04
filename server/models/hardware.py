@@ -1,0 +1,74 @@
+import datetime
+import os
+import random
+import string
+
+from sqlalchemy import String, DateTime, Integer, ForeignKey, Boolean
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from server.db import Base
+
+
+class Bridge(Base):
+    __tablename__ = "bridge"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    bridge_address: Mapped[str] = mapped_column(String, unique=True)
+
+    def __repr__(self) -> str:
+        return f"Bridge {self.bridge_address}"
+
+
+class Printer(Base):
+    __tablename__ = "printer"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    device_address: Mapped[str] = mapped_column(String, unique=True)
+    hardware_xor: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str | None] = mapped_column(String, nullable=True)
+    owner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("user.id"), nullable=True)
+    used_claim_code: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
+
+    owner = relationship("User", backref="printers")
+    print_keys = relationship("PrintKey", back_populates="printer", cascade="all, delete-orphan")
+    messages = relationship("Message", back_populates="printer", cascade="all, delete-orphan")
+
+    def __repr__(self) -> str:
+        return f"Printer {self.device_address}"
+
+
+class ClaimCode(Base):
+    __tablename__ = "claim_code"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    by_id: Mapped[int] = mapped_column(Integer, ForeignKey("user.id"))
+    hardware_xor: Mapped[int] = mapped_column(Integer)
+    claim_code: Mapped[str] = mapped_column(String, unique=True)
+    name: Mapped[str] = mapped_column(String)
+
+    by = relationship("User", backref="claim_codes")
+
+    def __repr__(self) -> str:
+        return f"ClaimCode {self.claim_code}"
+
+
+class PrintKey(Base):
+    __tablename__ = "print_key"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    printer_id: Mapped[int] = mapped_column(Integer, ForeignKey("printer.id"))
+    secret: Mapped[str] = mapped_column(String, unique=True)
+    label: Mapped[str] = mapped_column(String, default="")
+
+    printer = relationship("Printer", back_populates="print_keys")
+
+    @staticmethod
+    def generate_secret() -> str:
+        return "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(32))
+
+    def __repr__(self) -> str:
+        return f"PrintKey {self.secret[:8]}…"

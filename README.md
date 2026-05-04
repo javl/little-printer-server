@@ -1,0 +1,130 @@
+# Little Printer Server
+
+Server for the Little Printer. Handles device pairing, print jobs, and user accounts.
+
+Built with FastAPI + SQLAlchemy 2.0 + Python 3.12. Heavily based on the [sirius](https://github.com/nordprojects/sirius) server.
+
+## Requirements
+
+- Python 3.12+
+- [uv](https://github.com/astral-sh/uv) (or pip)
+- SQLite (dev) or PostgreSQL (production)
+
+## Setup
+
+```bash
+# Install dependencies
+uv venv .venv
+uv pip install -e .
+
+# Configure environment
+cp .env.example .env
+# Edit .env — set SECRET_KEY and EMAIL_PEPPER to long random strings
+```
+
+Generate random values for `.env`:
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## Database
+
+```bash
+# Apply migrations (creates tables on first run)
+.venv/bin/alembic upgrade head
+```
+
+## Create a user account
+
+```bash
+.venv/bin/python -m server.cli create-user your@email.com yourusername
+# Prompts for password
+```
+
+## Run the server
+
+```bash
+.venv/bin/uvicorn server.main:app --reload
+```
+
+Server listens on `http://localhost:8000`.
+
+## Claim a printer
+
+1. Connect the zigbee bridge, pointed at `ws://your-server/api/v1/connection`
+2. Power on the Little Printer — it will appear as a join request
+3. Sign in to the web UI and navigate to **Claim a printer**
+4. Enter the claim code printed on the label on the bottom of the printer
+5. Power-cycle the printer to complete pairing
+
+## Print
+
+Upload a PNG via the web UI at `/printer/{id}/print`. The image is cropped to 384 px wide and converted to 1-bit black and white before sending.
+
+## Print keys
+
+Print keys are public endpoints that let anyone print to a specific printer without logging in — useful for integrations and automations. Create one from the printer detail page. Send a POST with a PNG file:
+
+```bash
+curl -X POST http://localhost:8000/printkey/<secret> \
+  -F "file=@image.png"
+```
+
+Returns `{"status": "sent"}` or `{"status": "failed-offline"}` (HTTP 504).
+
+## External API
+
+Requires authentication via `?api_key=<key>` (find your key on the overview page).
+
+```bash
+# Print a base64-encoded PNG
+curl -X POST "http://localhost:8000/api/v1/printer/<id>/print?api_key=<key>" \
+  -H "Content-Type: application/json" \
+  -d '{"image_b64": "<base64 PNG>", "sender_name": "my script"}'
+```
+
+## CLI reference
+
+```bash
+# Create user (prompts for password)
+.venv/bin/python -m server.cli create-user <email> <username>
+
+# Reset password
+.venv/bin/python -m server.cli reset-password <username>
+
+# Create a fake printer record for testing (prints claim code)
+.venv/bin/python -m server.cli fake-printer
+
+# Apply pending database migrations
+.venv/bin/python -m server.cli db-upgrade
+```
+
+## Docker
+
+```bash
+# Copy and edit .env first
+cp .env.example .env
+
+docker compose up
+```
+
+The compose file starts the server on port 5000. For production, set `DATABASE_URL` to a PostgreSQL connection string in `.env`.
+
+## Bridge
+
+The companion bridge firmware is at [little-printer-zigbee-bridge](../little-printer-zigbee-bridge). Point it at this server:
+
+```bash
+python -m bridge.main --sirius-server ws://your-server:8000/api/v1/connection
+```
+
+The bridge and server speak the `little-printer-v1` WebSocket subprotocol.
+
+## Environment variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | No | SQLAlchemy URL. Defaults to `sqlite:///./data-dev.sqlite` |
+| `SECRET_KEY` | **Yes (prod)** | Signs session cookies. Use a long random string. |
+| `EMAIL_PEPPER` | **Yes (prod)** | HMAC key for one-way email hashing. Use a long random string. Never change after users are created. |
+| `DEBUG` | No | Set to `true` for debug logging |

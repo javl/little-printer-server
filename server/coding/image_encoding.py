@@ -1,0 +1,84 @@
+from PIL import Image
+from itertools import groupby
+import struct
+import io
+
+WHITE = '\xff'
+BLACK = '\x00'
+THRESHOLD = 127
+TRANSLATE = [(1536, 255), (1152, 254), (768, 253), (384, 252), (251, 251)]
+
+
+def pixel_to_bw(p):
+    if p == (0, 0, 0, 0):
+        return WHITE
+    if p[0] > THRESHOLD or p[1] > THRESHOLD or p[2] > THRESHOLD:
+        return WHITE
+    return BLACK
+
+
+def _ilen(i):
+    return sum(1 for _ in i)
+
+
+def rle(lengths):
+    for length in lengths:
+        if length <= 251:
+            yield length
+        else:
+            remainder = length
+            done_first = False
+            while remainder > 251:
+                chunk, code = next(t for t in TRANSLATE if remainder >= t[0])
+                remainder -= chunk
+                if done_first:
+                    yield 0
+                else:
+                    done_first = True
+                yield code
+            if remainder > 0:
+                yield 0
+                yield remainder
+
+
+def crop_384(im):
+    w, h = im.size
+    return im.crop((0, 0, 384, min(h, 10000)))
+
+
+def convert_to_1bit(im):
+    return im.convert('1')
+
+
+def rle_from_bw(bw_image):
+    """
+    :param bw_image: A mode "1" PIL image.
+    :returns: (pixel_count, RLE-encoded bytes)
+    """
+    bw_image = bw_image.transpose(Image.ROTATE_180)
+    pixels = list(bw_image.getdata())
+
+    grouped = groupby(pixels)
+    groups = [(k, _ilen(g)) for k, g in grouped]
+
+    if groups[0][0] == BLACK:
+        groups.insert(0, (WHITE, 0))
+
+    lengths = [g[1] for g in groups]
+    x = bytearray(rle(lengths))
+    compressed_data = struct.pack(f"<{len(x)}B", *x)
+
+    output = struct.pack("<BL", 0x01, len(compressed_data)) + compressed_data
+    return len(pixels), output
+
+
+def png_pipeline(png_data) -> Image.Image:
+    """Convert PNG bytes, file-like, or PIL Image to a cropped 1-bit PIL image."""
+    if isinstance(png_data, Image.Image):
+        image = png_data.convert("RGBA")
+    else:
+        if isinstance(png_data, (bytes, bytearray)):
+            png_data = io.BytesIO(png_data)
+        image = Image.open(png_data).convert("RGBA")
+    image = crop_384(image)
+    return convert_to_1bit(image)

@@ -1,0 +1,254 @@
+"""Printer management routes: overview, claim, print."""
+import io
+import logging
+
+from fastapi import APIRouter, Request, Form, Depends, UploadFile, File, HTTPException
+from fastapi.responses import RedirectResponse, HTMLResponse
+from sqlalchemy.orm import Session
+from PIL import Image
+
+from server.db import get_db
+from server.coding import claiming, image_encoding, encoders
+from server.models.hardware import Printer, ClaimCode, PrintKey
+from server.models.messages import Message
+from server.protocol import registry
+from server.web.deps import templates, get_current_user, require_user, flash, get_api_key_user
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+@router.get("/", response_class=HTMLResponse)
+async def landing(request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    if user:
+        printers = db.query(Printer).filter_by(owner_id=user.id).all()
+        online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
+        return templates.TemplateResponse(request, "dashboard.html", {
+            "user": user, "printers": printers, "online": online,
+        })
+    return templates.TemplateResponse(request, "landing.html")
+
+
+@router.get("/printers", response_class=HTMLResponse)
+async def printers_page(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printers = db.query(Printer).filter_by(owner_id=user.id).all()
+    return templates.TemplateResponse(request, "overview.html", {
+        "user": user, "printers": printers,
+    })
+
+
+@router.get("/claim", response_class=HTMLResponse)
+async def claim_page(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return templates.TemplateResponse(request, "claim.html", {"user": user})
+
+
+@router.post("/claim")
+async def claim_submit(
+    request: Request,
+    claim_code: str = Form(...),
+    printer_name: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = require_user(request, db)
+    try:
+        hardware_xor, link_key = claiming.process_claim_code(claim_code)
+    except claiming.InvalidClaimCode as e:
+        flash(request, f"Invalid claim code: {e}")
+        return templates.TemplateResponse(request, "claim.html", {"user": user}, status_code=400)
+
+    code = claiming.canonicalize(claim_code)
+    existing = db.query(ClaimCode).filter_by(claim_code=code).first()
+    if existing and existing.by_id != user.id:
+        flash(request, "That claim code is already in use.")
+        return templates.TemplateResponse(request, "claim.html", {"user": user}, status_code=400)
+
+    if existing is None:
+        existing = ClaimCode(
+            by_id=user.id,
+            hardware_xor=hardware_xor,
+            claim_code=code,
+            name=printer_name,
+        )
+        db.add(existing)
+
+    # If printer already online, try to send key immediately
+    printer = db.query(Printer).filter_by(hardware_xor=hardware_xor).first()
+    if printer is not None and printer.owner_id is None:
+        printer.used_claim_code = code
+        printer.owner_id = user.id
+        printer.name = printer_name
+
+        if registry.device_is_online(printer.device_address):
+            command_id = Message.get_next_print_id(db)
+            cmd = encoders.encode_add_key(command_id, printer.device_address, code)
+            bridge = registry.find_bridge_for_device(printer.device_address)
+            if bridge:
+                import asyncio
+                asyncio.create_task(bridge.send(cmd))
+
+    db.commit()
+    flash(request, f"Printer '{printer_name}' claimed. Power-cycle the printer to complete pairing.")
+    return RedirectResponse("/", status_code=303)
+
+
+@router.get("/printer/{printer_id}", response_class=HTMLResponse)
+async def printer_detail(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    Message.timeout_updates(db)
+    messages = (
+        db.query(Message)
+        .filter_by(target_printer_id=printer_id)
+        .order_by(Message.created.desc())
+        .limit(10)
+        .all()
+    )
+    return templates.TemplateResponse(request, "printer.html", {
+        "user": user, "printer": printer,
+        "messages": messages, "is_online": registry.device_is_online(printer.device_address),
+    })
+
+
+@router.get("/printer/{printer_id}/print", response_class=HTMLResponse)
+async def print_page(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    return templates.TemplateResponse(request, "print.html", {
+        "user": user, "printer": printer,
+        "is_online": registry.device_is_online(printer.device_address),
+    })
+
+
+@router.post("/printer/{printer_id}/print")
+async def print_submit(
+    printer_id: int,
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+
+    pixels_image, err = await _process_upload(file)
+    if err:
+        flash(request, err)
+        return RedirectResponse(f"/printer/{printer_id}/print", status_code=303)
+
+    return await _send_print(request, db, printer, pixels_image, sender_name=user.username)
+
+
+@router.post("/printer/{printer_id}/printkey/add")
+async def add_print_key(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    key = PrintKey(printer_id=printer.id, secret=PrintKey.generate_secret())
+    db.add(key)
+    db.commit()
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
+
+@router.post("/printer/{printer_id}/printkey/{key_id}/delete")
+async def delete_print_key(
+    printer_id: int, key_id: int, request: Request, db: Session = Depends(get_db)
+):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    key = db.query(PrintKey).filter_by(id=key_id, printer_id=printer.id).first()
+    if key:
+        db.delete(key)
+        db.commit()
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
+
+@router.post("/printer/{printer_id}/rename")
+async def rename_printer(
+    printer_id: int,
+    request: Request,
+    name: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    printer.name = name.strip() or None
+    db.commit()
+    flash(request, "Printer renamed.")
+    return RedirectResponse("/printers", status_code=303)
+
+
+@router.post("/printer/{printer_id}/remove")
+async def remove_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    printer.owner_id = None
+    printer.name = None
+    db.commit()
+    flash(request, "Printer removed.")
+    return RedirectResponse("/printers", status_code=303)
+
+
+@router.post("/printer/{printer_id}/message/{message_id}/reprint")
+async def reprint(
+    printer_id: int, message_id: int, request: Request, db: Session = Depends(get_db)
+):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    msg = db.query(Message).filter_by(id=message_id, target_printer_id=printer.id).first()
+    if msg is None:
+        raise HTTPException(404)
+
+    pixels_image = image_encoding.png_pipeline(msg.pixels)
+    return await _send_print(request, db, printer, pixels_image, sender_name=user.username)
+
+
+# --- helpers ---
+
+def _get_owned_printer(printer_id: int, user_id: int, db: Session) -> Printer:
+    printer = db.query(Printer).filter_by(id=printer_id, owner_id=user_id).first()
+    if printer is None:
+        raise HTTPException(404)
+    return printer
+
+
+async def _process_upload(file: UploadFile):
+    if not file.content_type or not file.content_type.startswith("image/"):
+        return None, "Please upload an image file."
+    data = await file.read()
+    try:
+        image = image_encoding.png_pipeline(data)
+        return image, None
+    except Exception as e:
+        return None, f"Could not process image: {e}"
+
+
+async def _send_print(request, db, printer, pixels_image, sender_name=""):
+    if not registry.device_is_online(printer.device_address):
+        flash(request, "Printer is offline.")
+        return RedirectResponse(f"/printer/{printer.id}/print", status_code=303)
+
+    import io as _io
+    buf = _io.BytesIO()
+    pixels_image.save(buf, format="PNG")
+    pixels_bytes = buf.getvalue()
+
+    print_id = Message.get_next_print_id(db)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image)
+
+    sent = await registry.send_to_device(printer.device_address, cmd)
+    if not sent:
+        flash(request, "Could not reach printer.")
+        return RedirectResponse(f"/printer/{printer.id}/print", status_code=303)
+
+    msg = Message(
+        pixels=pixels_bytes,
+        print_id=print_id,
+        sender_name=sender_name,
+        target_printer_id=printer.id,
+    )
+    db.add(msg)
+    db.commit()
+
+    flash(request, "Sent to printer.")
+    return RedirectResponse(f"/printer/{printer.id}", status_code=303)

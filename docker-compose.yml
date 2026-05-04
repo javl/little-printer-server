@@ -1,0 +1,20 @@
+services:
+  server:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: littleprinter
+      POSTGRES_USER: lp
+      POSTGRES_PASSWORD: lp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

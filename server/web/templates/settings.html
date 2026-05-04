@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Settings — Little Printer{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+
+<section>
+  <h2>Change password</h2>
+  <form method="post" action="/settings/change-password" class="form-page">
+    <label>Current password
+      <input type="password" name="current_password" required autocomplete="current-password">
+    </label>
+    <label>New password
+      <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
+    </label>
+    <label>Confirm new password
+      <input type="password" name="new_password_confirm" required minlength="8" autocomplete="new-password">
+    </label>
+    <button type="submit">Change password</button>
+  </form>
+</section>
+
+<section class="danger-zone">
+  <h2>Danger zone</h2>
+  <p>Deleting your account is permanent. All your data will be removed and your printers will be unowned.</p>
+  <form method="post" action="/settings/delete-account" class="form-page" onsubmit="return confirm('Delete your account? This cannot be undone.')">
+    <label>Confirm with your password
+      <input type="password" name="confirm_password" required autocomplete="current-password">
+    </label>
+    <button type="submit" class="btn btn-danger">Delete my account</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Your printers — Little Printer{% endblock %}
+{% block content %}
+<h1>Your printers</h1>
+
+{% if printers %}
+<ul class="printer-list">
+  {% for printer in printers %}
+  <li class="printer-row">
+    <a href="/printer/{{ printer.id }}" class="printer-name">{{ printer.name or printer.device_address }}</a>
+    <div class="printer-actions">
+      <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form">
+        <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Name" class="inline-input">
+        <button type="submit" class="btn btn-small btn-secondary">Rename</button>
+      </form>
+      <form method="post" action="/printer/{{ printer.id }}/remove" class="inline-form" onsubmit="return confirm('Remove this printer?')">
+        <button type="submit" class="btn btn-small btn-danger">Remove</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No printers yet.</p>
+{% endif %}
+
+<a href="/claim" class="btn">Claim a printer</a>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Claim printer — Little Printer{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Claim a printer</h1>
+  <p>Enter the claim code printed on your Little Printer label.</p>
+  <form method="POST" action="/claim">
+    <label>Claim code
+      <input type="text" name="claim_code" required placeholder="XXXX-XXXX-XXXX-XXXX"
+             pattern="[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}">
+    </label>
+    <label>Printer name
+      <input type="text" name="printer_name" required maxlength="64">
+    </label>
+    <button type="submit">Claim printer</button>
+  </form>
+</div>
+{% endblock %}
