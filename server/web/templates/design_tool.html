@@ -4,17 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Design Tool — Little Printer</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png">
+  <link rel="manifest" href="/static/favicons/site.webmanifest">
+  <link rel="stylesheet" href="/static/style.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: system-ui, -apple-system, sans-serif;
       font-size: 14px;
       height: 100vh;
       display: flex;
       flex-direction: column;
-      background: #e0e0e0;
-      color: #222;
+      background: var(--bg);
+      color: var(--text);
     }
 
     /* ── Toolbar ── */
@@ -23,15 +27,15 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 16px;
-      height: 48px;
-      background: #1a1a1a;
+      height: 52px;
+      background: #76b1d3;
       color: #fff;
       flex-shrink: 0;
       gap: 16px;
     }
     .toolbar-left { display: flex; align-items: center; gap: 12px; }
     .back-link {
-      color: rgba(255,255,255,0.6);
+      color: rgba(255,255,255,0.75);
       text-decoration: none;
       font-size: 13px;
       display: flex;
@@ -40,36 +44,39 @@
       transition: color 0.1s;
     }
     .back-link:hover { color: #fff; }
-    .toolbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.2); }
-    .title { font-weight: 600; font-size: 15px; letter-spacing: 0.02em; }
+    .toolbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.25); }
+    .title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 
     .toolbar-right { display: flex; align-items: center; gap: 10px; }
 
-    #status-indicator { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #aaa; }
+    #status-indicator { display: flex; align-items: center; gap: 5px; font-size: 12px; color: rgba(255,255,255,0.75); }
     .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #555;
+      width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4);
       flex-shrink: 0;
     }
     .dot.connected    { background: #4caf50; }
     .dot.busy         { background: #ff9800; }
     .dot.disconnected { background: #f44336; }
 
-    .dither-label {
+    .option-label {
       display: flex; align-items: center; gap: 5px;
-      font-size: 13px; color: #ccc; cursor: pointer; user-select: none;
+      font-size: 13px; color: rgba(255,255,255,0.9); cursor: pointer; user-select: none;
+      white-space: nowrap;
+      margin-bottom: 0;
     }
-    .dither-label input { cursor: pointer; }
+    .option-label input { cursor: pointer; }
 
     .toolbar-btn {
       padding: 6px 14px;
-      border: none; border-radius: 4px;
+      border: none; border-radius: var(--radius-sm);
       cursor: pointer; font-size: 13px; font-weight: 500;
+      transition: opacity 0.15s;
     }
-    #btn-save  { background: #444; color: #fff; }
-    #btn-save:hover  { background: #555; }
-    #btn-print { background: #fff; color: #1a1a1a; }
-    #btn-print:hover { background: #e8e8e8; }
-    .toolbar-btn:disabled { opacity: 0.5; cursor: default; }
+    #btn-save  { background: rgba(255,255,255,0.2); color: #fff; }
+    #btn-save:hover  { background: rgba(255,255,255,0.3); }
+    #btn-print { background: #fff; color: #76b1d3; }
+    #btn-print:hover { opacity: 0.9; }
+    .toolbar-btn:disabled { opacity: 0.4; cursor: default; }
 
     /* ── Main layout ── */
     #main {
@@ -84,8 +91,8 @@
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      background: #f2f2f2;
-      border-right: 1px solid #ccc;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
     }
 
     #blocks-list {
@@ -98,53 +105,58 @@
     }
 
     .empty-hint {
-      color: #aaa; font-size: 13px; text-align: center;
+      color: var(--text-muted); font-size: 13px; text-align: center;
       padding: 32px 16px; line-height: 1.6;
     }
 
     #add-bar {
       padding: 10px 12px;
-      border-top: 1px solid #ddd;
+      border-top: 1px solid var(--border-light);
       display: flex;
       gap: 8px;
       flex-shrink: 0;
     }
     .add-btn {
       flex: 1; padding: 8px;
-      border: 1px dashed #aaa; border-radius: 4px;
-      background: #fff; cursor: pointer; font-size: 13px;
+      border: 1px dashed var(--border); border-radius: var(--radius-sm);
+      background: var(--bg); cursor: pointer; font-size: 13px; color: var(--text-secondary);
     }
-    .add-btn:hover { background: #f7f7f7; border-color: #555; }
+    .add-btn:hover { background: var(--surface); border-color: var(--text-muted); color: var(--text); }
 
     /* ── Block cards ── */
     .block-card {
-      background: #fff;
-      border: 1px solid #ddd;
-      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
       overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
     }
+    .block-card.drag-over { border-color: #76b1d3; box-shadow: 0 0 0 2px rgba(118,177,211,0.4); }
+    .block-card.dragging  { opacity: 0.4; }
 
     .block-header {
       display: flex; align-items: center; gap: 4px;
       padding: 5px 8px;
-      background: #f7f7f7;
-      border-bottom: 1px solid #eee;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border-light);
     }
     .block-type-label {
       flex: 1; font-size: 11px; font-weight: 700;
-      color: #888; letter-spacing: 0.06em;
+      color: var(--text-muted); letter-spacing: 0.06em;
     }
-    .move-btn {
-      border: none; background: none; cursor: pointer;
+    .drag-handle {
+      border: none; background: none; cursor: grab;
       padding: 2px 5px; border-radius: 3px;
-      font-size: 13px; color: #666; line-height: 1;
+      font-size: 13px; color: var(--text-muted); line-height: 1;
+      touch-action: none;
     }
-    .move-btn:hover:not(:disabled) { background: #eee; color: #222; }
-    .move-btn:disabled { opacity: 0.25; cursor: default; }
+    .drag-handle:hover { color: var(--text-secondary); background: var(--border-light); }
+    .drag-handle:active { cursor: grabbing; }
     .remove-btn {
       border: none; background: none; cursor: pointer;
       padding: 2px 6px; border-radius: 3px;
-      font-size: 13px; color: #999; line-height: 1;
+      font-size: 13px; color: var(--text-muted); line-height: 1;
     }
     .remove-btn:hover { background: #fee; color: #c00; }
 
@@ -155,46 +167,57 @@
 
     textarea {
       width: 100%; min-height: 72px;
-      border: 1px solid #ddd; border-radius: 4px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
       padding: 6px 8px; font-size: 13px;
       resize: vertical; font-family: inherit;
-      line-height: 1.4;
+      line-height: 1.4; color: var(--text); background: var(--surface);
     }
-    textarea:focus { outline: none; border-color: #888; }
+    textarea:focus { outline: 2px solid #76b1d3; outline-offset: 1px; border-color: transparent; }
 
     .text-controls {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     }
     .ctrl-label {
       display: flex; align-items: center; gap: 4px;
-      font-size: 12px; color: #666;
+      font-size: 12px; color: var(--text-secondary);
     }
     .ctrl-label select {
-      border: 1px solid #ddd; border-radius: 3px;
-      padding: 2px 4px; font-size: 12px; background: #fff;
+      border: 1px solid var(--border); border-radius: 3px;
+      padding: 2px 4px; font-size: 12px; background: var(--surface); color: var(--text);
     }
     .ctrl-label input[type=checkbox] { cursor: pointer; }
+
+    .size-ctrl-label { flex: 1; min-width: 0; }
+    .size-slider {
+      flex: 1; min-width: 0;
+      cursor: pointer; accent-color: #76b1d3;
+      height: 4px;
+    }
+    .size-val {
+      font-size: 11px; color: var(--text-muted);
+      min-width: 30px; text-align: right;
+    }
 
     .align-controls { display: flex; gap: 4px; }
     .align-btn {
       flex: 1; padding: 4px 0;
-      border: 1px solid #ddd; border-radius: 3px;
-      background: #fff; cursor: pointer;
-      font-size: 12px; color: #555;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface); cursor: pointer;
+      font-size: 12px; color: var(--text-secondary);
     }
-    .align-btn:hover:not(.active) { background: #f0f0f0; }
-    .align-btn.active { background: #222; color: #fff; border-color: #222; }
+    .align-btn:hover:not(.active) { background: var(--bg); }
+    .align-btn.active { background: #76b1d3; color: #fff; border-color: #76b1d3; }
 
     /* ── Image drop zone ── */
     .image-drop-zone {
-      border: 2px dashed #ccc; border-radius: 4px;
+      border: 2px dashed var(--border); border-radius: var(--radius-sm);
       padding: 24px 16px; text-align: center;
-      cursor: pointer; color: #999; font-size: 13px;
+      cursor: pointer; color: var(--text-muted); font-size: 13px;
       transition: border-color 0.15s, background 0.15s;
       position: relative;
     }
     .image-drop-zone:hover, .image-drop-zone.dragover {
-      border-color: #666; background: #fafafa; color: #555;
+      border-color: var(--text-secondary); background: var(--bg); color: var(--text);
     }
     .image-drop-zone input[type=file] {
       position: absolute; inset: 0; opacity: 0; cursor: pointer;
@@ -211,28 +234,57 @@
       justify-content: center;
       align-items: flex-start;
       padding: 24px;
-      background: #ccc;
+      background: var(--border);
+    }
+
+    #receipt-column {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
     }
 
     #receipt-wrapper {
-      box-shadow: 0 2px 16px rgba(0,0,0,0.25);
+      box-shadow: 0 2px 16px rgba(0,0,0,0.2);
+      position: relative;
     }
 
     #preview { display: block; }
+
+    #block-highlight {
+      position: absolute; left: 0; right: 0;
+      background: rgba(118,177,211,0.18);
+      border-top: 2px solid rgba(118,177,211,0.7);
+      border-bottom: 2px solid rgba(118,177,211,0.7);
+      pointer-events: none;
+      display: none;
+    }
+
+    #preview-add-bar {
+      display: flex;
+      gap: 8px;
+    }
+    .preview-add-btn {
+      flex: 1; padding: 9px;
+      border: 1px dashed rgba(255,255,255,0.5); border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.15); cursor: pointer;
+      font-size: 13px; color: rgba(0,0,0,0.85);
+    }
+    .preview-add-btn:hover { background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.8); color: #000; font-weight: 600; }
 
     /* ── Toast ── */
     #toast {
       position: fixed; bottom: 20px; left: 50%;
       transform: translateX(-50%);
-      background: #333; color: #fff;
-      padding: 9px 20px; border-radius: 6px;
+      background: var(--text); color: #fff;
+      padding: 9px 20px; border-radius: var(--radius-sm);
       font-size: 13px; z-index: 200;
       transition: opacity 0.25s;
       pointer-events: none;
     }
     #toast.hidden   { opacity: 0; }
-    #toast.error    { background: #b00020; }
-    #toast.success  { background: #2e7d32; }
+    #toast.error    { background: var(--danger); }
+    #toast.success  { background: var(--online); }
   </style>
 </head>
 <body>
@@ -248,11 +300,11 @@
       <span class="dot" id="status-dot"></span>
       <span id="status-text">-</span>
     </span>
-    <label class="dither-label">
-      <input type="checkbox" checked="checked" id="face-toggle"> Face
+    <label class="option-label">
+      <input type="checkbox" checked="checked" id="face-toggle"> <span>Print face after receipt</span>
     </label>
-    <label class="dither-label">
-      <input type="checkbox" checked="checked" id="dither-toggle"> Dither
+    <label class="option-label">
+      <input type="checkbox" checked="checked" id="dither-toggle"> <span>Dither</span>
     </label>
     <button class="toolbar-btn" id="btn-save" onclick="saveReceipt()">Save</button>
     <button class="toolbar-btn" id="btn-print" onclick="printReceipt()">Print</button>
@@ -265,12 +317,21 @@
     <div id="add-bar">
       <button class="add-btn" onclick="addTextBlock()">+ Text</button>
       <button class="add-btn" onclick="addImageBlock()">+ Image</button>
+      <button class="add-btn" onclick="addBorderBlock()">+ Border</button>
     </div>
   </div>
 
   <div id="preview-panel">
-    <div id="receipt-wrapper">
-      <canvas id="preview" width="384"></canvas>
+    <div id="receipt-column">
+      <div id="receipt-wrapper">
+        <canvas id="preview" width="384"></canvas>
+        <div id="block-highlight"></div>
+      </div>
+      <div id="preview-add-bar">
+        <button class="preview-add-btn" onclick="addTextBlock()">+ Text</button>
+        <button class="preview-add-btn" onclick="addImageBlock()">+ Image</button>
+        <button class="preview-add-btn" onclick="addBorderBlock()">+ Border</button>
+      </div>
     </div>
   </div>
 </div>
@@ -282,6 +343,7 @@
 
 const PRINT_WIDTH = 384;
 const PAD = 8;
+const FILL_GAP = 8; // fixed px gap between words in fill-word mode
 
 // ── State ──────────────────────────────────────────────────────────────────
 
@@ -291,6 +353,22 @@ const state = {
   dither: true,
   face: true,
 };
+
+let dragSrcIdx = null;
+let blockYOffsets = []; // [{y, h}] populated after each renderPreview
+
+function showBlockHighlight(idx) {
+  const off = blockYOffsets[idx];
+  if (!off) return;
+  const el = document.getElementById('block-highlight');
+  el.style.top = off.y + 'px';
+  el.style.height = off.h + 'px';
+  el.style.display = 'block';
+}
+
+function hideBlockHighlight() {
+  document.getElementById('block-highlight').style.display = 'none';
+}
 
 // ── Block management ───────────────────────────────────────────────────────
 
@@ -303,6 +381,7 @@ function addTextBlock() {
     fontSize: 24,
     bold: false,
     align: 'left',
+    layout: 'word',
   });
   refreshUI();
 }
@@ -313,6 +392,16 @@ function addImageBlock() {
     type: 'image',
     imageSrc: null,
     imageEl: null,
+  });
+  refreshUI();
+}
+
+function addBorderBlock() {
+  state.blocks.push({
+    id: state.nextId++,
+    type: 'border',
+    thickness: 2,
+    stroke: 'solid',
   });
   refreshUI();
 }
@@ -359,16 +448,51 @@ function renderBlockList() {
 function buildCard(block, idx, total) {
   const card = document.createElement('div');
   card.className = 'block-card';
+  card.draggable = true;
+
+  // drag-to-reorder
+  card.addEventListener('dragstart', e => {
+    dragSrcIdx = idx;
+    e.dataTransfer.effectAllowed = 'move';
+    requestAnimationFrame(() => card.classList.add('dragging'));
+  });
+  card.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.block-card').forEach(c => c.classList.remove('drag-over'));
+    if (dragSrcIdx !== idx) card.classList.add('drag-over');
+  });
+  card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+  card.addEventListener('drop', e => {
+    e.preventDefault();
+    card.classList.remove('drag-over');
+    if (dragSrcIdx === null || dragSrcIdx === idx) return;
+    const blocks = state.blocks.slice();
+    const [moved] = blocks.splice(dragSrcIdx, 1);
+    blocks.splice(idx, 0, moved);
+    state.blocks = blocks;
+    dragSrcIdx = null;
+    refreshUI();
+  });
+  card.addEventListener('dragend', () => {
+    dragSrcIdx = null;
+    document.querySelectorAll('.block-card').forEach(c => {
+      c.classList.remove('dragging', 'drag-over');
+    });
+  });
+
+  // hover → highlight in preview
+  card.addEventListener('mouseenter', () => showBlockHighlight(idx));
+  card.addEventListener('mouseleave', () => hideBlockHighlight());
 
   // Header
   const hdr = document.createElement('div');
   hdr.className = 'block-header';
 
-  const up = btn('↑', 'move-btn', () => moveBlock(block.id, -1));
-  up.disabled = idx === 0;
-
-  const dn = btn('↓', 'move-btn', () => moveBlock(block.id, 1));
-  dn.disabled = idx === total - 1;
+  const handle = document.createElement('span');
+  handle.className = 'drag-handle';
+  handle.textContent = '⠿';
+  handle.title = 'Drag to reorder';
 
   const lbl = document.createElement('span');
   lbl.className = 'block-type-label';
@@ -376,13 +500,15 @@ function buildCard(block, idx, total) {
 
   const rm = btn('✕', 'remove-btn', () => removeBlock(block.id));
 
-  hdr.append(up, dn, lbl, rm);
+  hdr.append(handle, lbl, rm);
   card.appendChild(hdr);
 
   // Body
   const body = document.createElement('div');
   body.className = 'block-body';
-  block.type === 'text' ? buildTextBody(body, block) : buildImageBody(body, block);
+  if (block.type === 'text') buildTextBody(body, block);
+  else if (block.type === 'image') buildImageBody(body, block);
+  else buildBorderBody(body, block);
   card.appendChild(body);
 
   return card;
@@ -397,6 +523,28 @@ function btn(text, cls, onclick) {
 }
 
 function buildTextBody(body, block) {
+  const layout = block.layout || 'word';
+  const isFill = layout === 'fill' || layout === 'fill-word';
+
+  // Layout selector
+  const layoutDiv = document.createElement('div');
+  layoutDiv.className = 'align-controls';
+  [
+    ['single',    '1 line'],
+    ['char',      'Chars'],
+    ['word',      'Words'],
+    ['fill',      'Fill'],
+    ['fill-word', 'Fill↵'],
+  ].forEach(([v, t]) => {
+    const b = document.createElement('button');
+    b.className = 'align-btn' + (layout === v ? ' active' : '');
+    b.textContent = t;
+    b.title = { single: 'Single line — runs off edge', char: 'Wrap by character', word: 'Wrap by word', fill: 'Auto-size to fill width', 'fill-word': 'Each word fills its own line' }[v];
+    b.onclick = () => { patchBlock(block.id, { layout: v }); refreshUI(); };
+    layoutDiv.appendChild(b);
+  });
+  body.appendChild(layoutDiv);
+
   // Textarea
   const ta = document.createElement('textarea');
   ta.placeholder = 'Enter text…';
@@ -418,15 +566,25 @@ function buildTextBody(body, block) {
   familySel.onchange = () => { patchBlock(block.id, { fontFamily: familySel.value }); refreshUI(); };
   familyLbl.appendChild(familySel);
 
-  const sizeLbl = document.createElement('label');
-  sizeLbl.className = 'ctrl-label';
-  sizeLbl.textContent = 'Size ';
-  const sizeSel = document.createElement('select');
-  [12, 16, 20, 24, 32, 48].forEach(s => {
-    sizeSel.appendChild(new Option(s, s, false, block.fontSize === s));
-  });
-  sizeSel.onchange = () => { patchBlock(block.id, { fontSize: +sizeSel.value }); refreshUI(); };
-  sizeLbl.appendChild(sizeSel);
+  if (!isFill) {
+    const sizeLbl = document.createElement('label');
+    sizeLbl.className = 'ctrl-label size-ctrl-label';
+    sizeLbl.textContent = 'Size ';
+    const sizeSlider = document.createElement('input');
+    sizeSlider.type = 'range';
+    sizeSlider.min = 12; sizeSlider.max = 200; sizeSlider.value = block.fontSize;
+    sizeSlider.className = 'size-slider';
+    const sizeVal = document.createElement('span');
+    sizeVal.className = 'size-val';
+    sizeVal.textContent = block.fontSize + 'px';
+    sizeSlider.oninput = () => {
+      sizeVal.textContent = sizeSlider.value + 'px';
+      patchBlock(block.id, { fontSize: +sizeSlider.value });
+      renderPreview();
+    };
+    sizeLbl.append(sizeSlider, sizeVal);
+    controls.appendChild(sizeLbl);
+  }
 
   const boldLbl = document.createElement('label');
   boldLbl.className = 'ctrl-label';
@@ -436,20 +594,23 @@ function buildTextBody(body, block) {
   boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); };
   boldLbl.append(boldCb, ' Bold');
 
-  controls.append(familyLbl, sizeLbl, boldLbl);
+  controls.prepend(familyLbl);
+  controls.appendChild(boldLbl);
   body.appendChild(controls);
 
-  // Alignment
-  const alignDiv = document.createElement('div');
-  alignDiv.className = 'align-controls';
-  [['left','Left'], ['center','Center'], ['right','Right']].forEach(([v, t]) => {
-    const b = document.createElement('button');
-    b.className = 'align-btn' + (block.align === v ? ' active' : '');
-    b.textContent = t;
-    b.onclick = () => { patchBlock(block.id, { align: v }); refreshUI(); };
-    alignDiv.appendChild(b);
-  });
-  body.appendChild(alignDiv);
+  // Alignment (not shown for fill-word since each word fills the line)
+  if (layout !== 'fill-word') {
+    const alignDiv = document.createElement('div');
+    alignDiv.className = 'align-controls';
+    [['left','Left'], ['center','Center'], ['right','Right']].forEach(([v, t]) => {
+      const b = document.createElement('button');
+      b.className = 'align-btn' + (block.align === v ? ' active' : '');
+      b.textContent = t;
+      b.onclick = () => { patchBlock(block.id, { align: v }); refreshUI(); };
+      alignDiv.appendChild(b);
+    });
+    body.appendChild(alignDiv);
+  }
 }
 
 function buildImageBody(body, block) {
@@ -483,6 +644,34 @@ function buildImageBody(body, block) {
   body.appendChild(zone);
 }
 
+function buildBorderBody(body, block) {
+  const row = document.createElement('div');
+  row.className = 'text-controls';
+
+  const thickLbl = document.createElement('label');
+  thickLbl.className = 'ctrl-label';
+  thickLbl.textContent = 'Thickness ';
+  const thickSel = document.createElement('select');
+  for (let i = 1; i <= 10; i++) {
+    thickSel.appendChild(new Option(i + 'px', i, false, block.thickness === i));
+  }
+  thickSel.onchange = () => { patchBlock(block.id, { thickness: +thickSel.value }); refreshUI(); };
+  thickLbl.appendChild(thickSel);
+
+  const strokeLbl = document.createElement('label');
+  strokeLbl.className = 'ctrl-label';
+  strokeLbl.textContent = 'Style ';
+  const strokeSel = document.createElement('select');
+  [['solid','Solid'], ['dashed','Dashed'], ['dots','Dots']].forEach(([v, t]) => {
+    strokeSel.appendChild(new Option(t, v, false, block.stroke === v));
+  });
+  strokeSel.onchange = () => { patchBlock(block.id, { stroke: strokeSel.value }); refreshUI(); };
+  strokeLbl.appendChild(strokeSel);
+
+  row.append(thickLbl, strokeLbl);
+  body.appendChild(row);
+}
+
 function loadImageFile(blockId, file) {
   const reader = new FileReader();
   reader.onload = e => {
@@ -495,6 +684,37 @@ function loadImageFile(blockId, file) {
 }
 
 // ── Canvas rendering ───────────────────────────────────────────────────────
+
+function wrapTextByChar(ctx, text, maxWidth) {
+  const lines = [];
+  for (const raw of text.split('\n')) {
+    if (!raw) { lines.push(''); continue; }
+    let line = '';
+    for (const ch of raw) {
+      const test = line + ch;
+      if (line && ctx.measureText(test).width > maxWidth) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+function getFillFontSize(ctx, text, fontFamily, bold, maxWidth) {
+  if (!text.trim()) return 24;
+  const w = bold ? 'bold ' : '';
+  let lo = 1, hi = 800;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    ctx.font = `${w}${mid}px ${fontFamily}`;
+    if (ctx.measureText(text).width <= maxWidth) lo = mid; else hi = mid;
+  }
+  return lo;
+}
 
 function wrapText(ctx, text, maxWidth) {
   const lines = [];
@@ -519,12 +739,40 @@ function wrapText(ctx, text, maxWidth) {
 function blockHeight(ctx, block) {
   if (block.type === 'text') {
     if (!block.text.trim()) return 0;
-    ctx.font = `${block.bold ? 'bold ' : ''}${block.fontSize}px ${block.fontFamily}`;
-    const lines = wrapText(ctx, block.text, PRINT_WIDTH - PAD * 2);
-    return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
+    const w = block.bold ? 'bold ' : '';
+    const maxW = PRINT_WIDTH - PAD * 2;
+    const layout = block.layout || 'word';
+    switch (layout) {
+      case 'single':
+        return Math.ceil(block.fontSize * 1.25 + PAD * 2);
+      case 'char': {
+        ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`;
+        const lines = wrapTextByChar(ctx, block.text, maxW);
+        return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
+      }
+      case 'word': {
+        ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`;
+        const lines = wrapText(ctx, block.text, maxW);
+        return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
+      }
+      case 'fill': {
+        const fs = getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW);
+        return fs + PAD * 2;
+      }
+      case 'fill-word': {
+        const words = block.text.trim().split(/\s+/);
+        return words.reduce((sum, word) => {
+          const fs = getFillFontSize(ctx, word, block.fontFamily, block.bold, maxW);
+          return sum + fs + FILL_GAP;
+        }, PAD * 2 - FILL_GAP); // subtract one gap — last word has no trailing gap
+      }
+    }
   }
   if (block.type === 'image' && block.imageEl) {
     return Math.round(block.imageEl.naturalHeight * PRINT_WIDTH / block.imageEl.naturalWidth);
+  }
+  if (block.type === 'border') {
+    return block.thickness + PAD * 2;
   }
   return 0;
 }
@@ -576,6 +824,11 @@ function renderPreview() {
   const heights = state.blocks.map(b => blockHeight(ctx, b));
   const totalH = heights.reduce((a, b) => a + b, 0);
 
+  // build y-offset table for hover highlight
+  blockYOffsets = [];
+  let cy = 0;
+  heights.forEach(h => { blockYOffsets.push({ y: cy, h }); cy += h; });
+
   if (totalH === 0) {
     canvas.height = 200;
     ctx.fillStyle = '#fff';
@@ -598,24 +851,49 @@ function renderPreview() {
     if (h <= 0) return;
 
     if (block.type === 'text' && block.text.trim()) {
-      ctx.font = `${block.bold ? 'bold ' : ''}${block.fontSize}px ${block.fontFamily}`;
+      const bw = block.bold ? 'bold ' : '';
+      const maxW = PRINT_WIDTH - PAD * 2;
+      const layout = block.layout || 'word';
       ctx.fillStyle = '#000';
       ctx.textBaseline = 'top';
       ctx.textAlign = block.align;
-
-      const lineH = block.fontSize * 1.25;
-      const maxW = PRINT_WIDTH - PAD * 2;
-      const lines = wrapText(ctx, block.text, maxW);
-
       const x = block.align === 'left' ? PAD
                : block.align === 'center' ? PRINT_WIDTH / 2
                : PRINT_WIDTH - PAD;
 
-      lines.forEach((line, li) => {
-        ctx.fillText(line, x, y + PAD + li * lineH);
-      });
+      if (layout === 'single') {
+        ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
+        ctx.fillText(block.text, x, y + PAD);
 
-      // threshold text region to kill anti-alias gray fringing
+      } else if (layout === 'char') {
+        ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
+        const lines = wrapTextByChar(ctx, block.text, maxW);
+        const lineH = block.fontSize * 1.25;
+        lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
+
+      } else if (layout === 'word') {
+        ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
+        const lines = wrapText(ctx, block.text, maxW);
+        const lineH = block.fontSize * 1.25;
+        lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
+
+      } else if (layout === 'fill') {
+        const fs = getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW);
+        ctx.font = `${bw}${fs}px ${block.fontFamily}`;
+        ctx.fillText(block.text, x, y + PAD);
+
+      } else if (layout === 'fill-word') {
+        const words = block.text.trim().split(/\s+/);
+        let lineY = y + PAD;
+        ctx.textAlign = 'left';
+        for (const word of words) {
+          const fs = getFillFontSize(ctx, word, block.fontFamily, block.bold, maxW);
+          ctx.font = `${bw}${fs}px ${block.fontFamily}`;
+          ctx.fillText(word, PAD, lineY);
+          lineY += fs + FILL_GAP;
+        }
+      }
+
       const td = ctx.getImageData(0, y, PRINT_WIDTH, h);
       applyThreshold(td);
       ctx.putImageData(td, 0, y);
@@ -627,6 +905,44 @@ function renderPreview() {
       const id = ctx.getImageData(0, y, PRINT_WIDTH, h);
       state.dither ? applyDither(id) : applyThreshold(id);
       ctx.putImageData(id, 0, y);
+    }
+
+    if (block.type === 'border') {
+      const cy = y + h / 2;
+      const t = block.thickness;
+      const lineLen = PRINT_WIDTH - PAD * 2;
+
+      ctx.save();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = t;
+      ctx.lineCap = 'butt';
+      ctx.setLineDash([]);
+
+      if (block.stroke === 'dashed') {
+        // n dashes, (n-1) gaps; nth dash ends exactly at lineLen
+        // target gap ≈ 2t → solve: n*(4t) + (n-1)*(2t) = lineLen → n ≈ (lineLen+2t)/(6t)
+        const dash = t * 4;
+        const n = Math.max(2, Math.round((lineLen + t * 2) / (dash + t * 2)));
+        const gap = (lineLen - n * dash) / (n - 1);
+        ctx.setLineDash([dash, gap]);
+      } else if (block.stroke === 'dots') {
+        // n dots at 0, gap, 2*gap … (n-1)*gap; last dot exactly at lineLen
+        // target spacing ≈ 2.5t
+        ctx.lineCap = 'round';
+        const n = Math.max(2, Math.round(lineLen / (t * 2.5)) + 1);
+        const gap = lineLen / (n - 1);
+        ctx.setLineDash([0, gap]);
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(PAD, cy);
+      ctx.lineTo(PRINT_WIDTH - PAD, cy);
+      ctx.stroke();
+      ctx.restore();
+
+      const bd = ctx.getImageData(0, y, PRINT_WIDTH, h);
+      applyThreshold(bd);
+      ctx.putImageData(bd, 0, y);
     }
 
     y += h;

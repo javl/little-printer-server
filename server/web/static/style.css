@@ -3,7 +3,7 @@
   --surface: #ffffff;
   --border: #e2ddd8;
   --border-light: #ede9e3;
-  --text: #1a1a1a;
+  --text: #76b1d3;
   --text-secondary: #6b6560;
   --text-muted: #9e9890;
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
@@ -32,7 +32,7 @@ body {
   align-items: center;
   padding: 0 1.5rem;
   height: 52px;
-  background: #1a1a1a;
+  background: #76b1d3;
   color: #fff;
 }
 
@@ -69,7 +69,7 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #1a1a1a;
+  background: #76b1d3;
   color: #fff;
   font-size: 0.85rem;
   font-weight: 700;
@@ -109,7 +109,7 @@ body {
 }
 
 .sidebar-link:hover { background: #faf8f5; color: var(--text); }
-.sidebar-link.active { background: #f3ede6; color: var(--text); border-left-color: #1a1a1a; font-weight: 600; }
+.sidebar-link.active { background: #f3ede6; color: var(--text); border-left-color: #76b1d3; font-weight: 600; }
 
 .sidebar-icon {
   width: 16px;
@@ -184,7 +184,7 @@ label input {
 }
 
 label input:focus {
-  outline: 2px solid #1a1a1a;
+  outline: 2px solid #76b1d3;
   outline-offset: 1px;
   border-color: transparent;
 }
@@ -193,7 +193,7 @@ label input:focus {
 .btn, button[type=submit] {
   display: inline-block;
   padding: 0.5rem 1.2rem;
-  background: #1a1a1a;
+  background: #76b1d3;
   color: #fff;
   border: none;
   border-radius: var(--radius-sm);
@@ -281,7 +281,7 @@ label input:focus {
 .drop-zone-label {
   display: inline-block;
   padding: 0.35rem 0.9rem;
-  background: #1a1a1a;
+  background: #76b1d3;
   color: #fff;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -316,7 +316,7 @@ label input:focus {
   color: var(--text);
   transition: border-color 0.15s;
 }
-.inline-input:focus { outline: 2px solid #1a1a1a; outline-offset: 1px; border-color: transparent; }
+.inline-input:focus { outline: 2px solid #76b1d3; outline-offset: 1px; border-color: transparent; }
 
 /* ── Printer detail ── */
 .printer-header { display: flex; align-items: center; gap: 1rem; }
