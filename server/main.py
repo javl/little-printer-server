@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket
 from fastapi.staticfiles import StaticFiles
@@ -18,8 +19,16 @@ from server.web import settings as web_settings
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    asyncio.create_task(registry.timeout_loop())
+    logging.getLogger(__name__).debug("DEBUG logging is active")
+    yield
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Little Printer Server")
+    app = FastAPI(title="Little Printer Server", lifespan=lifespan)
 
     app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)
 
@@ -35,11 +44,6 @@ def create_app() -> FastAPI:
     @app.websocket("/api/v1/connection")
     async def ws_bridge(websocket: WebSocket):
         await handler.accept(websocket)
-
-    @app.on_event("startup")
-    async def startup():
-        Base.metadata.create_all(bind=engine)
-        asyncio.create_task(registry.timeout_loop())
 
     return app
 

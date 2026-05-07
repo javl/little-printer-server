@@ -1,12 +1,20 @@
 import datetime
-import os
 import random
 import string
 
-from sqlalchemy import String, DateTime, Integer, ForeignKey, Boolean
+from sqlalchemy import String, DateTime, Integer, ForeignKey, Table, Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from server.db import Base
+
+
+printer_user = Table(
+    "printer_user",
+    Base.metadata,
+    Column("printer_id", ForeignKey("printer.id"), primary_key=True),
+    Column("user_id", ForeignKey("user.id"), primary_key=True),
+    Column("created", DateTime, nullable=False, default=datetime.datetime.utcnow),
+)
 
 
 class Bridge(Base):
@@ -28,10 +36,10 @@ class Printer(Base):
     device_address: Mapped[str] = mapped_column(String, unique=True)
     hardware_xor: Mapped[int] = mapped_column(Integer)
     name: Mapped[str | None] = mapped_column(String, nullable=True)
-    owner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("user.id"), nullable=True)
     used_claim_code: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
+    last_print_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
 
-    owner = relationship("User", backref="printers")
+    users = relationship("User", secondary=printer_user, back_populates="printers")
     print_keys = relationship("PrintKey", back_populates="printer", cascade="all, delete-orphan")
     messages = relationship("Message", back_populates="printer", cascade="all, delete-orphan")
 

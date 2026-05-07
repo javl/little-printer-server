@@ -4,7 +4,7 @@
 <h1>Dashboard</h1>
 <p class="page-subtitle">Send an image to one of your printers.</p>
 
-{% if printers %}
+{% if printers or pending_claims %}
 <div class="printer-cards">
   {% for printer in printers %}
   {% set is_online = printer.device_address in online %}
@@ -26,6 +26,16 @@
     {% else %}
     <p class="printer-card-footer">Power on the printer to send images.</p>
     {% endif %}
+  </div>
+  {% endfor %}
+
+  {% for claim in pending_claims %}
+  <div class="printer-card printer-card-pending">
+    <div class="printer-card-header">
+      <span class="printer-card-name">{{ claim.name or claim.claim_code }}</span>
+      <span class="status pending">Pending</span>
+    </div>
+    <p class="printer-card-footer">Claim saved. This printer will appear online after it connects for the first time.</p>
   </div>
   {% endfor %}
 </div>

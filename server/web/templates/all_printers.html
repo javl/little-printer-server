@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}All printers — Little Printer{% endblock %}
+{% block content %}
+<h1>All printers</h1>
+<p class="page-subtitle">Every printer row currently stored in the database.</p>
+
+{% if printers %}
+<table class="message-table printer-db-table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Device address</th>
+      <th>Users</th>
+      <th>Status</th>
+      <th>Claim code</th>
+      <th>Last print</th>
+      <th>Created</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for printer in printers %}
+    {% set is_online = printer.device_address in online %}
+    {% set user_ids = printer.users | map(attribute='id') | list %}
+    <tr>
+      <td>{{ printer.id }}</td>
+      <td>
+        {% if user.id in user_ids %}
+        <a href="/printer/{{ printer.id }}" class="printer-name">{{ printer.name or "Unnamed printer" }}</a>
+        {% else %}
+        <span>{{ printer.name or "Unnamed printer" }}</span>
+        {% endif %}
+      </td>
+      <td><code>{{ printer.device_address }}</code></td>
+      <td>
+        {% if printer.users %}
+          {{ printer.users | map(attribute='username') | join(', ') }}
+        {% else %}
+          Unassigned
+        {% endif %}
+      </td>
+      <td>
+        <span class="status {{ 'online' if is_online else 'offline' }}">
+          {{ 'Online' if is_online else 'Offline' }}
+        </span>
+      </td>
+      <td>{{ printer.used_claim_code or "-" }}</td>
+      <td>{{ printer.last_print_at.strftime("%Y-%m-%d %H:%M") if printer.last_print_at else "-" }}</td>
+      <td>{{ printer.created.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td>
+        <form method="post" action="/printers/all/{{ printer.id }}/delete"
+              onsubmit="return confirm('Fully delete printer {{ printer.device_address }} and all its messages, keys, and claim codes? This cannot be undone.')">
+          <button type="submit" class="btn btn-danger btn-small">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No printers found in the database.</p>
+{% endif %}
+{% endblock %}

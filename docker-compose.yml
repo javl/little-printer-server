@@ -4,6 +4,9 @@ services:
     ports:
       - "5000:5000"
     env_file: .env
+    environment:
+      DATABASE_URL: sqlite:///./data/data-dev.sqlite
+      DEBUG: "true"
     volumes:
       - ./data:/app/data
 

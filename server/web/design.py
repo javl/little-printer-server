@@ -9,8 +9,10 @@ from server.db import get_db
 from server.coding import image_encoding, encoders
 from server.models.hardware import Printer
 from server.models.messages import Message
+from server.models.user import User
 from server.protocol import registry
 from server.web.deps import templates, require_user, get_current_user
+import datetime
 
 router = APIRouter(prefix="/design")
 
@@ -27,10 +29,11 @@ async def design_status(request: Request, db: Session = Depends(get_db)):
     if not user:
         return JSONResponse({"printer": None, "busy": False, "network": "down"})
 
-    printers = db.query(Printer).filter_by(owner_id=user.id).all()
+    printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
     online = next((p for p in printers if registry.device_is_online(p.device_address)), None)
+    printer = online or (printers[0] if printers else None)
     return JSONResponse({
-        "printer": online.device_address if online else None,
+        "printer": printer.device_address if printer else None,
         "busy": False,
         "network": "up" if online else "down",
     })
@@ -48,10 +51,10 @@ async def design_print_image(
     if not user:
         return JSONResponse({"error": "not authenticated"}, status_code=401)
 
-    printers = db.query(Printer).filter_by(owner_id=user.id).all()
-    printer = next((p for p in printers if registry.device_is_online(p.device_address)), None)
+    printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
+    printer = next((p for p in printers if registry.device_is_online(p.device_address)), None) or (printers[0] if printers else None)
     if not printer:
-        return JSONResponse({"error": "no printer online"}, status_code=503)
+        return JSONResponse({"error": "no printer"}, status_code=503)
 
     image_data = await image.read()
     try:
@@ -60,7 +63,7 @@ async def design_print_image(
         return JSONResponse({"error": f"image error: {e}"}, status_code=400)
 
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=no_face != "true")
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
         return JSONResponse({"error": "could not reach printer"}, status_code=503)
@@ -74,6 +77,7 @@ async def design_print_image(
         target_printer_id=printer.id,
     )
     db.add(msg)
+    printer.last_print_at = datetime.datetime.utcnow()
     db.commit()
 
     return JSONResponse({"status": "ok", "print_id": print_id})

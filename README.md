@@ -108,7 +108,7 @@ cp .env.example .env
 docker compose up
 ```
 
-The compose file starts the server on port 5000. For production, set `DATABASE_URL` to a PostgreSQL connection string in `.env`.
+The compose file starts the server on port 5000 and stores the default SQLite database under `./data/` so it persists across container rebuilds. For production, set `DATABASE_URL` to a PostgreSQL connection string in `.env`.
 
 ## Bridge
 

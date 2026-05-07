@@ -4,15 +4,34 @@
 <div class="form-page">
   <h1>Claim a printer</h1>
   <p>Enter the claim code printed on your Little Printer label.</p>
+  {% if conflict_printer %}
+  <div class="callout-warning">
+    <p>You already added this printer.</p>
+    <p>
+      Device: <code>{{ conflict_printer.device_address }}</code><br>
+      Current name: {{ conflict_printer.name or "Unnamed printer" }}
+    </p>
+    <p>
+      Submit again only if you want to refresh the stored claim code or rename it.
+    </p>
+  </div>
+  {% endif %}
   <form method="POST" action="/claim">
     <label>Claim code
       <input type="text" name="claim_code" required placeholder="XXXX-XXXX-XXXX-XXXX"
-             pattern="[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}">
+             pattern="[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}-?[0-9a-zA-Z]{4}"
+             value="{{ claim_code }}">
     </label>
     <label>Printer name
-      <input type="text" name="printer_name" required maxlength="64">
+      <input type="text" name="printer_name" required maxlength="64" value="{{ printer_name }}">
     </label>
+    {% if conflict_printer %}
+    <input type="hidden" name="overwrite_existing" value="true">
+    <button type="submit" class="btn-danger">Update existing printer</button>
+    <a href="/claim" class="btn btn-secondary">Cancel</a>
+    {% else %}
     <button type="submit">Claim printer</button>
+    {% endif %}
   </form>
 </div>
 {% endblock %}

@@ -20,7 +20,21 @@
   </li>
   {% endfor %}
 </ul>
-{% else %}
+{% endif %}
+
+{% if pending_claims %}
+<h2>Pending claims</h2>
+<ul class="printer-list">
+  {% for claim in pending_claims %}
+  <li class="printer-row">
+    <span class="printer-name">{{ claim.name or claim.claim_code }}</span>
+    <span class="status pending">Pending first connection</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if not printers and not pending_claims %}
 <p>No printers yet.</p>
 {% endif %}
 

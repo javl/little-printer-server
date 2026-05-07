@@ -62,8 +62,7 @@ async def delete_account(
         return RedirectResponse("/settings", status_code=303)
 
     for printer in list(user.printers):
-        printer.owner_id = None
-        printer.name = None
+        printer.users = [printer_user for printer_user in printer.users if printer_user.id != user.id]
 
     db.query(ClaimCode).filter_by(by_id=user.id).delete()
     db.delete(user)

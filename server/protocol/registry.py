@@ -23,6 +23,7 @@ class BridgeConn:
     last_seen: dict = field(default_factory=dict)  # device_address → datetime
 
     async def send(self, msg: dict) -> None:
+        logger.debug("→ bridge %s: %s", self.address, msg)
         await self.websocket.send_text(json.dumps(msg))
 
     def mark_alive(self, device_address: str) -> None:
@@ -51,9 +52,10 @@ def register(bridge: BridgeConn) -> None:
     logger.info("Bridge %s connected", bridge.address)
 
 
-def deregister(bridge_address: str) -> None:
-    _bridges.pop(bridge_address, None)
-    logger.info("Bridge %s disconnected", bridge_address)
+def deregister(bridge_conn: BridgeConn) -> None:
+    if _bridges.get(bridge_conn.address) is bridge_conn:
+        _bridges.pop(bridge_conn.address)
+        logger.info("Bridge %s disconnected", bridge_conn.address)
 
 
 def get(bridge_address: str) -> BridgeConn | None:

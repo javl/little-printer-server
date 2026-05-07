@@ -1,6 +1,8 @@
 """WebSocket handler for bridge connections."""
+import asyncio
 import json
 import logging
+import random
 from typing import Annotated
 
 from fastapi import WebSocket, WebSocketDisconnect
@@ -26,6 +28,9 @@ async def accept(websocket: WebSocket) -> None:
     try:
         raw = await websocket.receive_text()
         data = json.loads(raw)
+    except WebSocketDisconnect:
+        logger.info("Bridge disconnected before handshake completed")
+        return
     except Exception as e:
         logger.warning("Bridge sent invalid first message: %s", e)
         await websocket.close()
@@ -44,6 +49,7 @@ async def accept(websocket: WebSocket) -> None:
     registry.register(bridge_conn)
 
     db = _get_db()
+    test_task = asyncio.create_task(_test_message_loop(bridge_conn))
     try:
         _ensure_bridge(db, msg.bridge_address)
 
@@ -59,8 +65,20 @@ async def accept(websocket: WebSocket) -> None:
     except Exception as e:
         logger.exception("Bridge %s error: %s", msg.bridge_address, e)
     finally:
-        registry.deregister(msg.bridge_address)
+        test_task.cancel()
+        registry.deregister(bridge_conn)
         db.close()
+
+
+async def _test_message_loop(bridge: registry.BridgeConn) -> None:
+    try:
+        while True:
+            await asyncio.sleep(30)
+            msg = {"type": "test", "value": random.randint(0, 999999)}
+            logger.info("→ test bridge=%s value=%s", bridge.address, msg["value"])
+            await bridge.send(msg)
+    except asyncio.CancelledError:
+        pass
 
 
 async def _message_iter(websocket: WebSocket):
@@ -122,7 +140,7 @@ async def _handle_join_request(
 
 
 def _phone_home(db: Session, device_address: str, hardware_address: str) -> None:
-    """Register printer on first seen; auto-claim if matching ClaimCode exists."""
+    """Register printer on first seen; attach any matching claimants."""
     from server.coding.bitshuffle import hardware_xor_from_device_address
     xor = hardware_xor_from_device_address(device_address)
 
@@ -132,12 +150,18 @@ def _phone_home(db: Session, device_address: str, hardware_address: str) -> None
         db.add(printer)
         db.flush()
 
-    if printer.owner_id is None:
-        claim = db.query(ClaimCode).filter_by(hardware_xor=xor).first()
-        if claim is not None and printer.used_claim_code is None:
-            printer.used_claim_code = claim.claim_code
-            printer.owner_id = claim.by_id
-            printer.name = claim.name
+    claims = db.query(ClaimCode).filter_by(hardware_xor=xor).order_by(ClaimCode.created.asc()).all()
+    if claims and printer.used_claim_code is None:
+        printer.used_claim_code = claims[0].claim_code
+    if claims and printer.name is None:
+        printer.name = claims[0].name
+
+    existing_user_ids = {user.id for user in printer.users}
+    for claim in claims:
+        if claim.by_id in existing_user_ids:
+            continue
+        printer.users.append(claim.by)
+        existing_user_ids.add(claim.by_id)
 
     db.commit()
 

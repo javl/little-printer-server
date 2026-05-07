@@ -37,9 +37,6 @@ async def printkey_print(
     key = _get_key(secret, db)
     printer = key.printer
 
-    if not registry.device_is_online(printer.device_address):
-        return JSONResponse({"status": "failed-offline"}, status_code=504)
-
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(400, "Image file required")
 

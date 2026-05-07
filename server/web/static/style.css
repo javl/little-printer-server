@@ -159,6 +159,24 @@ h2 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; margin: 2rem 
 }
 .flash-dismiss:hover { color: var(--text); }
 
+.callout-warning {
+  background: #fff7e8;
+  border: 1px solid #e7cf97;
+  border-left: 4px solid #d4a017;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+}
+
+.callout-warning p {
+  margin: 0 0 0.5rem;
+}
+
+.callout-warning p:last-child {
+  margin-bottom: 0;
+}
+
 /* ── Forms ── */
 .form-page { max-width: 400px; }
 
@@ -218,6 +236,7 @@ label input:focus {
 .status::before { content: "●"; font-size: 0.65em; }
 .status.online { color: var(--online); }
 .status.offline { color: var(--text-muted); }
+.status.pending { color: #b57614; }
 
 /* ── Hero (landing page) ── */
 .hero {
@@ -241,6 +260,11 @@ label input:focus {
   border-radius: var(--radius);
   padding: 1.4rem 1.5rem;
   box-shadow: var(--shadow-sm);
+}
+
+.printer-card-pending {
+  background: #fffaf1;
+  border-color: #ead7ad;
 }
 
 .printer-card-header {
@@ -304,6 +328,16 @@ label input:focus {
 .printer-name { flex: 1; font-weight: 600; font-size: 0.95rem; color: var(--text); text-decoration: none; }
 .printer-name:hover { text-decoration: underline; }
 .printer-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+.printer-db-table code {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.printer-db-table td,
+.printer-db-table th {
+  vertical-align: middle;
+}
 
 .inline-form { display: flex; align-items: center; gap: 0.35rem; margin: 0; }
 .inline-input {

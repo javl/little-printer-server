@@ -11,4 +11,4 @@ ENV DATABASE_URL=sqlite:///./data.sqlite
 ENV SECRET_KEY=""
 ENV EMAIL_PEPPER=""
 
-CMD ["uvicorn", "server.main:app", "--host", "0.0.0.0", "--port", "5000"]
+CMD ["python", "run.py"]

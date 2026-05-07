@@ -95,15 +95,19 @@ def decode_message(data: dict):
             device_address=data["device_address"],
         )
     elif t == "printer_event":
+        try:
+            payload = base64.b64decode(data["payload"])
+        except Exception:
+            return UnknownMessage(data)
         return PrinterEvent(
             bridge_address=data["bridge_address"],
             device_address=data["device_address"],
-            payload=base64.b64decode(data["payload"]),
+            payload=payload,
         )
     elif t == "print_ack":
-        return PrintAck(command_id=data["command_id"], success=data.get("success", True))
+        return PrintAck(command_id=data.get("command_id", 0), success=data.get("success", True))
     elif t == "key_ack":
-        return KeyAck(command_id=data["command_id"], success=data.get("success", True))
+        return KeyAck(command_id=data.get("command_id", 0), success=data.get("success", True))
     else:
         return UnknownMessage(data)
 

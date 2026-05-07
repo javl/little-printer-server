@@ -1,18 +1,18 @@
 """Printer management routes: overview, claim, print."""
-import io
 import logging
+import datetime
 
 from fastapi import APIRouter, Request, Form, Depends, UploadFile, File, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse
-from sqlalchemy.orm import Session
-from PIL import Image
+from sqlalchemy.orm import Session, joinedload
 
 from server.db import get_db
 from server.coding import claiming, image_encoding, encoders
 from server.models.hardware import Printer, ClaimCode, PrintKey
 from server.models.messages import Message
 from server.protocol import registry
-from server.web.deps import templates, get_current_user, require_user, flash, get_api_key_user
+from server.models.user import User
+from server.web.deps import templates, get_current_user, require_admin, require_user, flash
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -22,10 +22,14 @@ router = APIRouter()
 async def landing(request: Request, db: Session = Depends(get_db)):
     user = get_current_user(request, db)
     if user:
-        printers = db.query(Printer).filter_by(owner_id=user.id).all()
+        printers = _get_owned_printers(user.id, db)
+        pending_claims = _get_pending_claims(user.id, db)
         online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
         return templates.TemplateResponse(request, "dashboard.html", {
-            "user": user, "printers": printers, "online": online,
+            "user": user,
+            "printers": printers,
+            "pending_claims": pending_claims,
+            "online": online,
         })
     return templates.TemplateResponse(request, "landing.html")
 
@@ -33,16 +37,55 @@ async def landing(request: Request, db: Session = Depends(get_db)):
 @router.get("/printers", response_class=HTMLResponse)
 async def printers_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    printers = db.query(Printer).filter_by(owner_id=user.id).all()
+    printers = _get_owned_printers(user.id, db)
+    pending_claims = _get_pending_claims(user.id, db)
     return templates.TemplateResponse(request, "overview.html", {
-        "user": user, "printers": printers,
+        "user": user,
+        "printers": printers,
+        "pending_claims": pending_claims,
     })
+
+
+@router.get("/printers/all", response_class=HTMLResponse)
+async def all_printers_page(request: Request, db: Session = Depends(get_db)):
+    user = require_admin(request, db)
+    printers = (
+        db.query(Printer)
+        .options(joinedload(Printer.users))
+        .order_by(Printer.created.desc(), Printer.id.desc())
+        .all()
+    )
+    online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
+    return templates.TemplateResponse(request, "all_printers.html", {
+        "user": user,
+        "printers": printers,
+        "online": online,
+    })
+
+
+@router.post("/printers/all/{printer_id}/delete")
+async def admin_delete_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    require_admin(request, db)
+    printer = db.query(Printer).filter_by(id=printer_id).first()
+    if printer is None:
+        raise HTTPException(404)
+    # Delete matching claim codes so the device address can be re-paired from scratch
+    db.query(ClaimCode).filter_by(hardware_xor=printer.hardware_xor).delete()
+    db.delete(printer)
+    db.commit()
+    flash(request, f"Printer {printer.device_address} fully deleted.")
+    return RedirectResponse("/printers/all", status_code=303)
 
 
 @router.get("/claim", response_class=HTMLResponse)
 async def claim_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    return templates.TemplateResponse(request, "claim.html", {"user": user})
+    return templates.TemplateResponse(request, "claim.html", {
+        "user": user,
+        "claim_code": "",
+        "printer_name": "",
+        "conflict_printer": None,
+    })
 
 
 @router.post("/claim")
@@ -50,20 +93,42 @@ async def claim_submit(
     request: Request,
     claim_code: str = Form(...),
     printer_name: str = Form(...),
+    overwrite_existing: bool = Form(False),
     db: Session = Depends(get_db),
 ):
     user = require_user(request, db)
+    printer_name = printer_name.strip()
     try:
         hardware_xor, link_key = claiming.process_claim_code(claim_code)
     except claiming.InvalidClaimCode as e:
         flash(request, f"Invalid claim code: {e}")
-        return templates.TemplateResponse(request, "claim.html", {"user": user}, status_code=400)
+        return templates.TemplateResponse(request, "claim.html", {
+            "user": user,
+            "claim_code": claim_code,
+            "printer_name": printer_name,
+            "conflict_printer": None,
+        }, status_code=400)
 
     code = claiming.canonicalize(claim_code)
     existing = db.query(ClaimCode).filter_by(claim_code=code).first()
     if existing and existing.by_id != user.id:
         flash(request, "That claim code is already in use.")
-        return templates.TemplateResponse(request, "claim.html", {"user": user}, status_code=400)
+        return templates.TemplateResponse(request, "claim.html", {
+            "user": user,
+            "claim_code": claim_code,
+            "printer_name": printer_name,
+            "conflict_printer": None,
+        }, status_code=400)
+
+    printer = db.query(Printer).filter_by(hardware_xor=hardware_xor).first()
+    already_owned = printer is not None and _user_has_printer(printer, user.id)
+    if already_owned and not overwrite_existing:
+        return templates.TemplateResponse(request, "claim.html", {
+            "user": user,
+            "claim_code": code,
+            "printer_name": printer_name,
+            "conflict_printer": printer,
+        }, status_code=409)
 
     if existing is None:
         existing = ClaimCode(
@@ -73,13 +138,16 @@ async def claim_submit(
             name=printer_name,
         )
         db.add(existing)
+    else:
+        existing.hardware_xor = hardware_xor
+        existing.name = printer_name
 
-    # If printer already online, try to send key immediately
-    printer = db.query(Printer).filter_by(hardware_xor=hardware_xor).first()
-    if printer is not None and printer.owner_id is None:
+    if printer is not None:
+        if not already_owned:
+            printer.users.append(user)
         printer.used_claim_code = code
-        printer.owner_id = user.id
-        printer.name = printer_name
+        if printer.name is None or already_owned:
+            printer.name = printer_name
 
         if registry.device_is_online(printer.device_address):
             command_id = Message.get_next_print_id(db)
@@ -182,8 +250,7 @@ async def rename_printer(
 async def remove_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
     printer = _get_owned_printer(printer_id, user.id, db)
-    printer.owner_id = None
-    printer.name = None
+    printer.users = [printer_user for printer_user in printer.users if printer_user.id != user.id]
     db.commit()
     flash(request, "Printer removed.")
     return RedirectResponse("/printers", status_code=303)
@@ -206,10 +273,39 @@ async def reprint(
 # --- helpers ---
 
 def _get_owned_printer(printer_id: int, user_id: int, db: Session) -> Printer:
-    printer = db.query(Printer).filter_by(id=printer_id, owner_id=user_id).first()
+    printer = (
+        db.query(Printer)
+        .join(Printer.users)
+        .filter(Printer.id == printer_id, User.id == user_id)
+        .first()
+    )
     if printer is None:
         raise HTTPException(404)
     return printer
+
+
+def _get_owned_printers(user_id: int, db: Session) -> list[Printer]:
+    return (
+        db.query(Printer)
+        .join(Printer.users)
+        .filter(User.id == user_id)
+        .order_by(Printer.created.desc(), Printer.id.desc())
+        .all()
+    )
+
+
+def _get_pending_claims(user_id: int, db: Session) -> list[ClaimCode]:
+    return (
+        db.query(ClaimCode)
+        .outerjoin(Printer, Printer.hardware_xor == ClaimCode.hardware_xor)
+        .filter(ClaimCode.by_id == user_id, Printer.id.is_(None))
+        .order_by(ClaimCode.created.desc(), ClaimCode.id.desc())
+        .all()
+    )
+
+
+def _user_has_printer(printer: Printer, user_id: int) -> bool:
+    return any(printer_user.id == user_id for printer_user in printer.users)
 
 
 async def _process_upload(file: UploadFile):
@@ -224,10 +320,6 @@ async def _process_upload(file: UploadFile):
 
 
 async def _send_print(request, db, printer, pixels_image, sender_name=""):
-    if not registry.device_is_online(printer.device_address):
-        flash(request, "Printer is offline.")
-        return RedirectResponse(f"/printer/{printer.id}/print", status_code=303)
-
     import io as _io
     buf = _io.BytesIO()
     pixels_image.save(buf, format="PNG")
@@ -248,6 +340,7 @@ async def _send_print(request, db, printer, pixels_image, sender_name=""):
         target_printer_id=printer.id,
     )
     db.add(msg)
+    printer.last_print_at = datetime.datetime.utcnow()
     db.commit()
 
     flash(request, "Sent to printer.")

@@ -26,6 +26,13 @@ def require_user(request: Request, db: Session) -> User:
     return user
 
 
+def require_admin(request: Request, db: Session) -> User:
+    user = require_user(request, db)
+    if not user.is_admin:
+        raise HTTPException(status_code=403)
+    return user
+
+
 def require_guest(request: Request) -> None:
     if request.session.get("user_id"):
         raise HTTPException(status_code=303, headers={"Location": "/"})

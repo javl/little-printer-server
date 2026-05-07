@@ -14,13 +14,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("/login", response_class=HTMLResponse)
+@router.get("", response_class=HTMLResponse)
 async def login_page(request: Request):
     require_guest(request)
     return templates.TemplateResponse(request, "login.html")
 
 
-@router.post("/login")
+@router.post("")
 async def login_submit(
     request: Request,
     email: str = Form(...),
