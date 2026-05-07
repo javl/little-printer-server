@@ -81,4 +81,8 @@ def png_pipeline(png_data) -> Image.Image:
             png_data = io.BytesIO(png_data)
         image = Image.open(png_data).convert("RGBA")
     image = crop_384(image)
-    return convert_to_1bit(image)
+    # Composite onto a white background so transparent areas become white
+    # rather than black when converting to 1-bit.
+    bg = Image.new("RGBA", image.size, (255, 255, 255, 255))
+    bg.paste(image, mask=image.split()[3])
+    return convert_to_1bit(bg)

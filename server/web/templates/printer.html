@@ -8,7 +8,10 @@
   </span>
 </div>
 
-<a href="/printer/{{ printer.id }}/print" class="btn" style="margin-top:1.25rem">Print something</a>
+<div style="display:flex;gap:0.75rem;margin-top:1.25rem;flex-wrap:wrap">
+  <a href="/printer/{{ printer.id }}/print" class="btn">Print something</a>
+  <a href="/printer/{{ printer.id }}/personality" class="btn btn-secondary">Set personality</a>
+</div>
 
 <h2>Print history</h2>
 {% if messages %}

@@ -57,3 +57,22 @@ def encode_print(command_id: int, device_address: str, pixels, face: bool = True
         "device_address": device_address,
         "payload": base64.b64encode(binary).decode(),
     }
+
+
+def encode_personality(command_id: int, device_address: str, face_images: list) -> dict:
+    """Build a set_personality command (0x0102) with four image slots.
+
+    face_images: list of four PIL images in order:
+      [personality, nothing_to_print, no_bridge, no_internet]
+    """
+    CMD_SET_PERSONALITY = 0x0102
+    payload = b""
+    for pixels in face_images:
+        payload += _payload_from_pixels(pixels)
+    binary = _encode_printer_message(CMD_SET_PERSONALITY, payload, command_id)
+    return {
+        "type": "print",
+        "command_id": command_id,
+        "device_address": device_address,
+        "payload": base64.b64encode(binary).decode(),
+    }

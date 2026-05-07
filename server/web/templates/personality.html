@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Personality — {{ printer.name or printer.device_address }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Set personality for {{ printer.name or printer.device_address }}</h1>
+  <p style="color:var(--text-muted);font-size:0.9rem">
+    The personality sets the four face images displayed or printed by the Little Printer.
+    Leave a slot empty to keep the default image.
+  </p>
+
+  {% if not is_online %}
+  <div class="flash">Printer is currently offline.</div>
+  {% endif %}
+
+  <form method="POST" action="/printer/{{ printer.id }}/personality" enctype="multipart/form-data">
+    <div class="personality-grid">
+      {% set slot_names = ["personality", "nothing_to_print", "no_bridge", "no_internet"] %}
+      {% for slot_name, default_file, label in slots %}
+      <div class="personality-slot">
+        <div class="personality-preview">
+          <img src="/static/faces/{{ default_file }}" alt="{{ label }}" id="preview-{{ loop.index0 }}">
+        </div>
+        <div class="personality-slot-info">
+          <span class="personality-label">{{ label }}</span>
+          <label class="personality-upload">
+            <span>Replace image…</span>
+            <input
+              type="file"
+              name="{{ slot_name }}"
+              accept="image/*"
+              data-preview="preview-{{ loop.index0 }}"
+            >
+          </label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <button type="submit" class="btn" {% if not is_online %}disabled{% endif %} style="margin-top:1.5rem">
+      Send personality to printer
+    </button>
+  </form>
+
+  <p style="margin-top:1.25rem"><a href="/printer/{{ printer.id }}">← Back to printer</a></p>
+</div>
+
+<style>
+.personality-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.personality-slot {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.personality-preview {
+  background: #fff;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  min-height: 130px;
+}
+
+.personality-preview img {
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.personality-slot-info {
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.personality-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.personality-upload {
+  display: block;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: #76b1d3;
+}
+
+.personality-upload input[type="file"] {
+  display: none;
+}
+</style>
+
+<script>
+document.querySelectorAll('input[data-preview]').forEach(function(input) {
+  input.addEventListener('change', function() {
+    var previewId = this.getAttribute('data-preview');
+    var img = document.getElementById(previewId);
+    var file = this.files[0];
+    if (file && img) {
+      var reader = new FileReader();
+      reader.onload = function(e) { img.src = e.target.result; };
+      reader.readAsDataURL(file);
+    }
+  });
+});
+</script>
+{% endblock %}
