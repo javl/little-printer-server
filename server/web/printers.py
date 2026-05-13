@@ -112,7 +112,7 @@ async def claim_submit(
     code = claiming.canonicalize(claim_code)
     existing = db.query(ClaimCode).filter_by(claim_code=code).first()
     if existing and existing.by_id != user.id:
-        flash(request, "That claim code is already in use.")
+        flash(request, f"That claim code is already in use by another user.")
         return templates.TemplateResponse(request, "claim.html", {
             "user": user,
             "claim_code": claim_code,
@@ -249,8 +249,16 @@ async def rename_printer(
 @router.post("/printer/{printer_id}/remove")
 async def remove_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
+    # printer = _get_owned_printer(printer_id, user.id, db)
+    # printer.users = [printer_user for printer_user in printer.users if printer_user.id != user.id]
+    # db.commit()
+    # printer = db.query(Printer).filter_by(id=printer_id).first()
     printer = _get_owned_printer(printer_id, user.id, db)
-    printer.users = [printer_user for printer_user in printer.users if printer_user.id != user.id]
+    if printer is None:
+        raise HTTPException(404)
+    # Delete matching claim codes so the device address can be re-paired from scratch
+    db.query(ClaimCode).filter_by(hardware_xor=printer.hardware_xor).delete()
+    db.delete(printer)
     db.commit()
     flash(request, "Printer removed.")
     return RedirectResponse("/printers", status_code=303)
