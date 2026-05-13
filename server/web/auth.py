@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.orm import Session
 
 from server.db import get_db
-from server.models.user import User, hash_email
+from server.models.user import User
 from server.web.deps import templates, require_guest, flash
 
 logger = logging.getLogger(__name__)
@@ -23,13 +23,13 @@ async def login_page(request: Request):
 @router.post("")
 async def login_submit(
     request: Request,
-    email: str = Form(...),
+    username: str = Form(...),
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    user = db.query(User).filter_by(email_hash=hash_email(email)).first()
+    user = db.query(User).filter_by(username=username).first()
     if user is None or user.password_hash is None or not check_password_hash(user.password_hash, password):
-        flash(request, "Invalid email or password.")
+        flash(request, "Invalid username or password.")
         return templates.TemplateResponse(request, "login.html", status_code=400)
 
     request.session["user_id"] = user.id
@@ -46,7 +46,7 @@ async def register_page(request: Request):
 @router.post("/register")
 async def register_submit(
     request: Request,
-    email: str = Form(...),
+    display_name: str = Form(...),
     username: str = Form(...),
     password: str = Form(...),
     password_confirm: str = Form(...),
@@ -60,16 +60,15 @@ async def register_submit(
     if len(username.strip()) < 2:
         errors.append("Username must be at least 2 characters.")
 
-    email_h = hash_email(email)
-    if db.query(User).filter_by(email_hash=email_h).first():
-        errors.append("An account with that email already exists.")
+    if db.query(User).filter_by(username=username).first():
+        errors.append("An account with that username already exists.")
 
     if errors:
         for e in errors:
             flash(request, e)
         return templates.TemplateResponse(request, "register.html", status_code=400)
 
-    user = User(username=username.strip(), email_hash=email_h)
+    user = User(username=username.strip(), display_name=display_name.strip())
     user.password_hash = generate_password_hash(password)
     user.generate_api_key()
     db.add(user)

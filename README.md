@@ -19,7 +19,7 @@ uv pip install -e .
 
 # Configure environment
 cp .env.example .env
-# Edit .env — set SECRET_KEY and EMAIL_PEPPER to long random strings
+# Edit .env — set SECRET_KEY to long random string
 ```
 
 Generate random values for `.env`:
@@ -37,7 +37,7 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 ## Create a user account
 
 ```bash
-.venv/bin/python -m server.cli create-user your@email.com yourusername
+.venv/bin/python -m server.cli create-user yourusername
 # Prompts for password
 ```
 
@@ -87,7 +87,7 @@ curl -X POST "http://localhost:8000/api/v1/printer/<id>/print?api_key=<key>" \
 
 ```bash
 # Create user (prompts for password)
-.venv/bin/python -m server.cli create-user <email> <username>
+.venv/bin/python -m server.cli create-user <username>
 
 # Reset password
 .venv/bin/python -m server.cli reset-password <username>
@@ -108,7 +108,7 @@ cp .env.example .env
 docker compose up
 ```
 
-The compose file starts the server on port 5000 and stores the default SQLite database under `./data/` so it persists across container rebuilds. For production, set `DATABASE_URL` to a PostgreSQL connection string in `.env`.
+The compose file starts the server on port 8000 and stores the default SQLite database under `./data/` so it persists across container rebuilds. For production, set `DATABASE_URL` to a PostgreSQL connection string in `.env`.
 
 ## Bridge
 
@@ -126,5 +126,4 @@ The bridge and server speak the `little-printer-v1` WebSocket subprotocol.
 |---|---|---|
 | `DATABASE_URL` | No | SQLAlchemy URL. Defaults to `sqlite:///./data-dev.sqlite` |
 | `SECRET_KEY` | **Yes (prod)** | Signs session cookies. Use a long random string. |
-| `EMAIL_PEPPER` | **Yes (prod)** | HMAC key for one-way email hashing. Use a long random string. Never change after users are created. |
 | `DEBUG` | No | Set to `true` for debug logging |

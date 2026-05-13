@@ -20,19 +20,19 @@ def cli():
 
 
 @cli.command("create-user")
-@click.argument("email")
 @click.argument("username")
+@click.argument("display-name")
 @click.password_option(prompt="Password")
-def create_user(email, username, password):
+def create_user(username, display_name, password):
     """Create a new user account."""
     _init_db()
-    from server.models.user import User, hash_email
+    from server.models.user import User
     db = SessionLocal()
     try:
-        if db.query(User).filter_by(email_hash=hash_email(email)).first():
-            click.echo("Error: email already registered.", err=True)
+        if db.query(User).filter_by(username=username).first():
+            click.echo("Error: username already registered.", err=True)
             sys.exit(1)
-        user = User(username=username, email_hash=hash_email(email))
+        user = User(username=username, display_name=display_name)
         user.password_hash = generate_password_hash(password)
         user.generate_api_key()
         db.add(user)

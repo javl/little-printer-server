@@ -1,6 +1,4 @@
 import datetime
-import hmac
-import hashlib
 import random
 import string
 
@@ -9,13 +7,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from server.db import Base
 from server.config import settings
-
-
-def hash_email(email: str) -> str:
-    pepper = settings.EMAIL_PEPPER.encode()
-    normalised = email.strip().lower().encode()
-    return hmac.new(pepper, normalised, hashlib.sha256).hexdigest()
-
 
 class User(Base):
     __tablename__ = "user"
@@ -26,7 +17,7 @@ class User(Base):
     )
     username: Mapped[str] = mapped_column(String)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    email_hash: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
+    display_name: Mapped[str] = mapped_column(String(64), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(256), nullable=True)
     api_key: Mapped[str | None] = mapped_column(String, nullable=True)
 

@@ -9,6 +9,5 @@ COPY . .
 
 ENV DATABASE_URL=sqlite:///./data.sqlite
 ENV SECRET_KEY=""
-ENV EMAIL_PEPPER=""
 
 CMD ["python", "run.py"]

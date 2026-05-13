@@ -15,6 +15,10 @@
     <button type="submit" {% if not is_online %}disabled{% endif %}>Send to printer</button>
   </form>
 
+  <p>
+  Or use the <a href="/design">design tool</a>.
+  </p>
+
   <p><a href="/printer/{{ printer.id }}">Back</a></p>
 </div>
 {% endblock %}

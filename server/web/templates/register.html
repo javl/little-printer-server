@@ -4,11 +4,11 @@
 <div class="form-page">
   <h1>Create account</h1>
   <form method="POST" action="/login/register">
-    <label>Email
-      <input type="email" name="email" required autofocus>
-    </label>
-    <label>Username
+    <label>Username<br><small>unique, only used for login</small>
       <input type="text" name="username" required minlength="2" maxlength="64">
+    </label>
+    <label>Display name<br><small>shown on prints</small>
+      <input type="text" name="display_name" required minlength="2" maxlength="64">
     </label>
     <label>Password
       <input type="password" name="password" required minlength="8">
