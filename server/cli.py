@@ -98,6 +98,27 @@ def fake_printer():
     click.echo(f"\nSaved to {path}")
 
 
+@cli.command("set-admin")
+@click.argument("username")
+@click.option("--revoke", is_flag=True, default=False, help="Remove admin role instead.")
+def set_admin(username, revoke):
+    """Grant or revoke admin role for a user."""
+    _init_db()
+    from server.models.user import User
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(username=username).first()
+        if user is None:
+            click.echo(f"User '{username}' not found.", err=True)
+            sys.exit(1)
+        user.is_admin = not revoke
+        db.commit()
+        action = "revoked" if revoke else "granted"
+        click.echo(f"Admin role {action} for '{username}'.")
+    finally:
+        db.close()
+
+
 @cli.command("db-upgrade")
 def db_upgrade():
     """Run Alembic migrations (upgrade head)."""

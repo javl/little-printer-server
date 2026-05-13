@@ -16,7 +16,7 @@ class User(Base):
         DateTime, default=datetime.datetime.utcnow
     )
     username: Mapped[str] = mapped_column(String)
-    is_admin: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     display_name: Mapped[str] = mapped_column(String(64), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(256), nullable=True)
     api_key: Mapped[str | None] = mapped_column(String, nullable=True)
