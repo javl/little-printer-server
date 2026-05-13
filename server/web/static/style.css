@@ -208,7 +208,8 @@ label input:focus {
 }
 
 /* ── Buttons ── */
-.btn, button[type=submit] {
+/* .btn, button[type=submit] { */
+.btn {
   display: inline-block;
   padding: 0.5rem 1.2rem;
   background: #76b1d3;
@@ -224,8 +225,10 @@ label input:focus {
   transition: opacity 0.15s;
   letter-spacing: 0.01em;
 }
-.btn:hover, button[type=submit]:hover { opacity: 0.82; }
-.btn:disabled, button[type=submit]:disabled { opacity: 0.4; cursor: not-allowed; }
+/* .btn:hover, button[type=submit]:hover { opacity: 0.82; } */
+.btn:hover { opacity: 0.82; }
+/* .btn:disabled, button[type=submit]:disabled { opacity: 0.4; cursor: not-allowed; } */
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-secondary { background: var(--text-secondary); }
 .btn-small { padding: 0.25rem 0.65rem; font-size: 0.8rem; }
@@ -317,7 +320,8 @@ label input:focus {
 .drop-zone-hint { font-size: 0.78rem; color: var(--text-muted); margin: 0.5rem 0 0; }
 .drop-zone-filename { font-size: 0.82rem; color: var(--text-secondary); margin: 0.4rem 0 0; font-style: italic; }
 
-.quick-print-form button[type=submit] { width: 100%; margin-top: 0.75rem; display: block; text-align: center; }
+/* .quick-print-form button[type=submit] { width: 100%; margin-top: 0.75rem; display: block; text-align: center; } */
+.quick-print-form .btn { width: 100%; margin-top: 0.75rem; display: block; text-align: center; }
 
 /* ── Printers list (management page) ── */
 .printer-list { list-style: none; padding: 0; margin: 0; }

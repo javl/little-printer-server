@@ -21,7 +21,10 @@
         <input type="file" id="file-{{ printer.id }}" name="file" accept="image/*" required>
         <p class="drop-zone-hint">384 px wide · black &amp; white</p>
       </div>
-      <button type="submit">Send to printer</button>
+      <button class="btn" type="submit">Send to printer</button>
+    </form>
+    <form method="get" action="/printer/{{ printer.id }}/personality" class="quick-print-form">
+      <button class="btn btn-secondary" type="submit">Set personality</button>
     </form>
     {% else %}
     <p class="printer-card-footer">Power on the printer to send images.</p>
