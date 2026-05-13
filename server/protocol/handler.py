@@ -49,7 +49,7 @@ async def accept(websocket: WebSocket) -> None:
     registry.register(bridge_conn)
 
     db = _get_db()
-    test_task = asyncio.create_task(_test_message_loop(bridge_conn))
+    # test_task = asyncio.create_task(_test_message_loop(bridge_conn))
     try:
         _ensure_bridge(db, msg.bridge_address)
 
@@ -70,15 +70,15 @@ async def accept(websocket: WebSocket) -> None:
         db.close()
 
 
-async def _test_message_loop(bridge: registry.BridgeConn) -> None:
-    try:
-        while True:
-            await asyncio.sleep(30)
-            msg = {"type": "test", "value": random.randint(0, 999999)}
-            logger.info("→ test bridge=%s value=%s", bridge.address, msg["value"])
-            await bridge.send(msg)
-    except asyncio.CancelledError:
-        pass
+# async def _test_message_loop(bridge: registry.BridgeConn) -> None:
+#     try:
+#         while True:
+#             await asyncio.sleep(30)
+#             msg = {"type": "test", "value": random.randint(0, 999999)}
+#             logger.info("→ test bridge=%s value=%s", bridge.address, msg["value"])
+#             await bridge.send(msg)
+#     except asyncio.CancelledError:
+#         pass
 
 
 async def _message_iter(websocket: WebSocket):
