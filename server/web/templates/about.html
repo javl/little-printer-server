@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Little Printer Server{% endblock %}
+{% block content %}
+<h1>Little Printer Server</h1>
+
+<section>
+
+  <p class="printer-card">Quick note: the code for this server is not yet public as I'm still fixing some things, but it will be very soon, at which point the text below will be correct ;)</p>
+
+  <h2>The project</h2>
+  <p>This updated server and the <a href="https://github.com/javl/little-printer-zigbee-bridge" target="_blank">alternative bridge</a> is a labour of love by <a href="https://jaspervanloenen.com/" target="_blank">Jasper van Loenen</a>.</p>
+  <p>Ever since I first saw the Berg Little Printer I've loved this quirky little device and wanted to help revive it. This updated server, as well as the alternative bridge code, are completely open source and free to use. </p>
+
+  <p>If you're as excited about reviving the Little Printer as I am, consider supporting the project! You are absolutely welcome to use the server and bridge code for free, but any support is greatly appreciated.</p>
+  <p>Happy printing!</p>
+
+  <a href="https://github.com/sponsors/javl" target="_blank"><img src="https://img.shields.io/badge/_-sponsor_on_Github-blue?logo=github" alt="Github Sponsor"></a>
+  <a href="https://www.buymeacoffee.com/javl" target="_blank"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-orange?logo=buymeacoffee" alt="Buy Me a Coffee"></a>
+</section>
+
+<section>
+  <h2>Data collection</h2>
+  <p>I've tried to keep the amount of data needed to a minimum. We only collect the data necessary to communicate with your Little Printer.</p>
+
+  <p>The code for this server is open source and available on <a href="https://github.com/javl/little-printer-server">GitHub</a>.</p>
+  <ul>
+  <li><strong>Stored prints:</strong> By default we store the last 10 prints for each printer, so you can easily reprint them. This can be changed in your settings.</li>
+    <li><strong>Account information:</strong>
+      <ul>
+        <li>date created</li>
+        <li>username: used for login only.</li>
+        <li>display name (optional): can be shown on prints</li>
+        <li>password hash: used to verify your password, not stored in plain text (but you should still never reuse
+          passwords!)</li>
+      </ul>
+    </li>
+    <li><strong>Printer information:</strong>
+      <ul>
+        <li>date created</li>
+        <li>name: used to identify your printers</li>
+        <li>claim code: used to link printers to your account</li>
+        <li>hardware xor: unique identifier for your printer hardware</li>
+      </ul>
+    </li>
+    <li><strong>Bridge information:</strong>
+      <ul>
+        <li>date created</li>
+        <li>unique ID: used to identify your bridge.</li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<section>
+ <h2>Thank you</h2>
+  <p>This project would not have been possible without the help of many people. Thank you to everyone who has supported, encouraged, tested, and given feedback.</p>
+  <p>But most of all, my code leans HEAVILY on the Sirius alternative server, and the dumped bridge firmware by <a href="https://github.com/kpeeem/berg-bridge-dump" target="_blank">kpeeem</a>. It has been updated by many people, so in order of forks ;)</p>
+
+  <ul>
+    <li><a href="https://github.com/genmon/sirius" target="_blank">Genmon's Sirius</a> (the original)</li>
+    <li><a href="https://github.com/superboum/sirius" target="_blank">Superboum's Sirius</a></li>
+    <li><a href="https://github.com/langeland/sirius" target="_blank">Langeland's Sirius</a></li>
+    <li><a href="https://github.com/nordprojects/sirius" target="_blank">Nord Projects' Sirius</a></li>
+  </ul>
+
+</section>
+
+{% endblock %}

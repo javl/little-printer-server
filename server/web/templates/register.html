@@ -7,8 +7,8 @@
     <label>Username<br><small>unique, only used for login</small>
       <input type="text" name="username" required minlength="2" maxlength="64">
     </label>
-    <label>Display name<br><small>shown on prints</small>
-      <input type="text" name="display_name" required minlength="2" maxlength="64">
+    <label>Display name<br><small>optional, can be shown on prints</small>
+      <input type="text" name="display_name" minlength="2" maxlength="64">
     </label>
     <label>Password
       <input type="password" name="password" required minlength="8">
@@ -18,6 +18,8 @@
     </label>
     <button type="submit">Create account</button>
     <p class="form-link"><a href="/login">Already have an account?</a></p>
+    <a href="/about">About &amp; Privacy</a>
+
   </form>
 </div>
 {% endblock %}
