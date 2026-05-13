@@ -4,8 +4,10 @@
 <div class="form-page">
   <h1>Set personality for {{ printer.name or printer.device_address }}</h1>
   <p style="color:var(--text-muted);font-size:0.9rem">
-    The personality sets the four face images displayed or printed by the Little Printer.
-    Leave a slot empty to keep the default image.
+    The personality sets the face displayed on the Little Printer, as well as three status images. Setting a new personality will update the image on the printer, but not print it until the next print job.
+  </p>
+  <p style="color:var(--text-muted);font-size:0.9rem">
+    To restore the default personality, simply power cycle the printer.
   </p>
 
   {% if not is_online %}
