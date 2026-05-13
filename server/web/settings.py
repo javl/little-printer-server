@@ -49,6 +49,23 @@ async def change_password(
     return RedirectResponse("/settings", status_code=303)
 
 
+@router.post("/change-display-name")
+async def change_display_name(
+    request: Request,
+    display_name: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = require_user(request, db)
+    display_name = display_name.strip()
+    if not display_name:
+        flash(request, "Display name cannot be empty.")
+        return RedirectResponse("/settings", status_code=303)
+    user.display_name = display_name[:64]
+    db.commit()
+    flash(request, "Display name updated.")
+    return RedirectResponse("/settings", status_code=303)
+
+
 @router.post("/delete-account")
 async def delete_account(
     request: Request,

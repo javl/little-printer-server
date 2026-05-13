@@ -4,6 +4,16 @@
 <h1>Settings</h1>
 
 <section>
+  <h2>Display name</h2>
+  <form method="post" action="/settings/change-display-name" class="form-page">
+    <label>Display name
+      <input type="text" name="display_name" value="{{ user.display_name }}" required maxlength="64" autocomplete="off">
+    </label>
+    <button type="submit">Save</button>
+  </form>
+</section>
+
+<section>
   <h2>Change password</h2>
   <form method="post" action="/settings/change-password" class="form-page">
     <label>Current password
