@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.orm import Session
 
 from server.db import get_db
+from server.models.messages import Message
 from server.models.user import User
 from server.models.hardware import ClaimCode
 from server.web.deps import templates, require_user, flash
@@ -16,6 +17,24 @@ router = APIRouter(prefix="/settings")
 async def settings_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
     return templates.TemplateResponse(request, "settings.html", {"user": user})
+
+
+@router.post("/change-print-history-amount")
+async def change_print_history_amount(
+    request: Request,
+    print_history_amount: int = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = require_user(request, db)
+    if not (0 <= print_history_amount <= 10):
+        flash(request, "Print history amount must be between 0 and 10.")
+        return RedirectResponse("/settings", status_code=303)
+    user.print_history_amount = print_history_amount
+    db.commit()
+    for printer in user.printers:
+        Message.prune_history(db, printer.id, print_history_amount)
+    flash(request, "Print history amount updated.")
+    return RedirectResponse("/settings", status_code=303)
 
 
 @router.post("/change-password")

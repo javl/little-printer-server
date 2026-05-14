@@ -30,8 +30,11 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 ## Database
 
 ```bash
-# Apply migrations (creates tables on first run)
+# Apply migrations (creates tables on first run, or updates an existing database)
 .venv/bin/alembic upgrade head
+
+# With Docker
+docker compose run --rm server alembic upgrade head
 ```
 
 ## Create a user account

@@ -1,6 +1,6 @@
 import datetime
 
-from sqlalchemy import String, DateTime, Integer, ForeignKey, LargeBinary, select, func
+from sqlalchemy import String, DateTime, Integer, ForeignKey, LargeBinary, select, func, delete
 from sqlalchemy.orm import Mapped, mapped_column, relationship, Session
 
 from server.db import Base
@@ -52,3 +52,24 @@ class Message(Base):
 
     def __repr__(self) -> str:
         return f"Message {self.print_id}"
+
+    @staticmethod
+    def prune_history(db: Session, printer_id: int, keep: int) -> None:
+        """Delete old messages for a printer, keeping only the `keep` most recent."""
+        if keep <= 0:
+            db.execute(delete(Message).where(Message.target_printer_id == printer_id))
+        else:
+            keep_ids_subq = (
+                select(Message.id)
+                .where(Message.target_printer_id == printer_id)
+                .order_by(Message.created.desc())
+                .limit(keep)
+                .subquery()
+            )
+            db.execute(
+                delete(Message).where(
+                    Message.target_printer_id == printer_id,
+                    Message.id.not_in(select(keep_ids_subq.c.id)),
+                )
+            )
+        db.commit()

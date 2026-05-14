@@ -14,6 +14,16 @@
 </section>
 
 <section>
+  <h2>Print history</h2>
+  <form method="post" action="/settings/change-print-history-amount" class="form-page">
+    <label>Number of prints to keep on the server for reprinting (0-10)<br><small>Note: updating this value will immediately remove any existing prints beyond the new limit from the server.</small>
+      <input type="number" name="print_history_amount" value="{{ user.print_history_amount }}" required min="0" max="10" autocomplete="off">
+    </label>
+    <button type="submit">Save</button>
+  </form>
+</section>
+
+<section>
   <h2>Change password</h2>
   <form method="post" action="/settings/change-password" class="form-page">
     <label>Current password

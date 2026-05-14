@@ -69,5 +69,6 @@ async def api_print(
     db.add(msg)
     printer.last_print_at = datetime.datetime.utcnow()
     db.commit()
+    Message.prune_history(db, printer.id, user.print_history_amount)
 
     return JSONResponse({"status": "sent", "print_id": print_id})
