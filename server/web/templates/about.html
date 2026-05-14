@@ -5,27 +5,78 @@
 
 <section>
 
-  <p class="printer-card">Quick note: the code for this server is not yet public as I'm still fixing some things, but it will be very soon, at which point the text below will be correct ;)</p>
+  <p class="printer-card">Quick note: the code for this server is not yet public as I'm still fixing some things, but it
+    will be very soon, at which point the text below will be correct ;)</p>
 
-  <h2>The project</h2>
-  <p>This updated server and the <a href="https://github.com/javl/little-printer-zigbee-bridge" target="_blank">alternative bridge</a> is a labour of love by <a href="https://jaspervanloenen.com/" target="_blank">Jasper van Loenen</a>.</p>
-  <p>Ever since I first saw the Berg Little Printer I've loved this quirky little device and wanted to help revive it. This updated server, as well as the alternative bridge code, are completely open source and free to use. </p>
+  <h2>BERG Little Printer</h2>
+  <p>The Little Printer is a small internet-connected thermal printer originally created by BERG in London. This quirky
+    device can print little receipts with news, weather updates, games, photos, drawings or anything else you can think
+    of. It was released in 2012, and discontinued in 2014, but it still has a small but passionate community of users
+    and developers.</p>
 
-  <p>If you're as excited about reviving the Little Printer as I am, consider supporting the project! You are absolutely welcome to use the server and bridge code for free, but any support is greatly appreciated.</p>
-  <p>Happy printing!</p>
-
-  <a href="https://github.com/sponsors/javl" target="_blank"><img src="https://img.shields.io/badge/_-sponsor_on_Github-blue?logo=github" alt="Github Sponsor"></a>
-  <a href="https://www.buymeacoffee.com/javl" target="_blank"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-orange?logo=buymeacoffee" alt="Buy Me a Coffee"></a>
+  <p>There have been attempts to make the printer work again, most notably by <a
+      href="https://nordprojects.co/projects/littleprinters/" target="_blank">Nord Projects</a>, who built a new mobile
+    app and hosted an updated server for the printer to connect to. This new setup however did not support all features
+    of the original printer - like its face updating and changing over time - and required users to reflash their bridge
+    device. Not everyone was able to do this, either due to technical skill or their bridge devices' firmware getting
+    corrupted over time.</p>
 </section>
+
+<hr />
+
+<section>
+
+  <h2>This project</h2>
+
+  <p>This updated server and the <a href="https://github.com/javl/little-printer-zigbee-bridge"
+      target="_blank">alternative bridge device</a> based on a Raspberry Pi and Zigbee adapter is a labour of love by <a
+      href="https://jaspervanloenen.com/" target="_blank">Jasper van Loenen</a>, and an ongoing effort to fully revive
+    the Little Printer.</p>
+
+  <p>
+
+  <h3>Update or replace the bridge</h3>
+  <p>There three ways to update or replace the bridge device:
+  <ol>
+    <li>Use a Raspberry Pi with a Zigbee adapter to emulate the bridge device. Just follow <a
+        href="https://github.com/javl/little-printer-zigbee-bridge/wiki/Install-on-Raspberry-Pi" target="_blank">the
+        instructions</a>.</li>
+    <li>Use the ESP32-C6 based bridge device. Instruction will come soon as it is still being tested, but this should be
+      the easiest and cheapest way once available.</li>
+    <li>Untested by me, but following <a href="https://nordprojects.co/projects/littleprinters/" target="_blank">Nord
+        Projects' guide</a> you should be able to reflash the original bridge and update the server address to this
+      server (without changes you can use it with Nord Projects' server).</li>
+  </ol>
+  </p>
+</section>
+
+<hr />
+
+<section>
+  <h2>Support</h2>
+  <p>If you're as excited about reviving the Little Printer as I am, consider supporting the project! You are absolutely
+    welcome to use both the server and bridge code for free, but any support is greatly appreciated.</p>
+
+  <a href="https://github.com/sponsors/javl" target="_blank"><img
+      src="https://img.shields.io/badge/_-sponsor_on_Github-blue?logo=github" alt="Github Sponsor"></a>
+  <a href="https://www.buymeacoffee.com/javl" target="_blank"><img
+      src="https://img.shields.io/badge/Buy_Me_a_Coffee-orange?logo=buymeacoffee" alt="Buy Me a Coffee"></a>
+</section>
+
+<hr />
 
 <section>
   <h2>Data collection</h2>
-  <p>I've tried to keep the amount of data needed to a minimum. We only collect the data necessary to communicate with your Little Printer. Below is a list of all the data stored.</p>
+  <p>I've tried to keep the amount of data stored to a minimum. We only collect the data necessary to communicate with
+    your Little Printer and (optionally) up to 10 prints for reprinting. Below is a list of all the data stored.</p>
 
-  <p>The code for this server is open source and available on <a href="https://github.com/javl/little-printer-server">GitHub</a>.</p>
+  <p>The code for this server will be shared and made open source on <a
+      href="https://github.com/javl/little-printer-server">GitHub</a>.</p>
   <ul>
-  <li><strong>Admin:</strong> The admin of the server is able to see a list of all printers for debugging purposes.</li>
-  <li><strong>Stored prints:</strong> By default we store the last 10 prints for each printer, so you can easily reprint them. This can be changed in your settings.</li>
+    <li><strong>Admin note:</strong> The admin of the server is able to see a list of all printers and their claim codes for debugging purposes. Prints are not visible to the admin.
+    </li>
+    <li><strong>Stored prints:</strong> By default we store the last 10 prints for each printer, so you can easily
+      reprint them. You can change this in your account settings.</li>
     <li><strong>Account information:</strong>
       <ul>
         <li>date created</li>
@@ -38,7 +89,7 @@
     <li><strong>Printer information:</strong>
       <ul>
         <li>date created</li>
-        <li>name: used to identify your printers</li>
+        <li>name: used to identify your printer</li>
         <li>claim code: used to link printers to your account</li>
         <li>hardware xor: unique identifier for your printer hardware</li>
       </ul>
@@ -53,16 +104,24 @@
 </section>
 
 <section>
- <h2>Thank you</h2>
-  <p>This project would not have been possible without the help of many people. Thank you to everyone who has supported, encouraged, tested, and given feedback.</p>
-  <p>But most of all, my code leans HEAVILY on the Sirius alternative server, and the dumped bridge firmware by <a href="https://github.com/kpeeem/berg-bridge-dump" target="_blank">kpeeem</a>. It has been updated by many people, so in order of forks ;)</p>
+  <h2>Thank you</h2>
+  <p>This project would not have been possible without the help of many people. Thank you to everyone who has supported,
+    encouraged, tested, and given feedback on the <a href="https://tinyprinter.club/" target="_blank">Tiny Printer Club Discord</a>.</p>
 
+  <p>And of course, thanks to everyone who used to work on Little Printer at <a href="https://berglondon.com/projects/" target="_blank">BERG</a></p>
+
+  <p>While this whole project was built from scratch, it does lean heavily on knowledge from the Sirius server and the
+    <a href="https://github.com/kpeeem/berg-bridge-dump" target="_blank">dumped bridge firmware by kpeeem</a>.
+  </p>
+
+  <p>The Sirius server has been through some iterations, so I'll just mention them in order of forks:
   <ul>
-    <li><a href="https://github.com/genmon/sirius" target="_blank">Genmon's Sirius</a> (the original)</li>
+    <li><a href="https://github.com/genmon/sirius" target="_blank">Genmon's Sirius</a></li>
     <li><a href="https://github.com/superboum/sirius" target="_blank">Superboum's Sirius</a></li>
     <li><a href="https://github.com/langeland/sirius" target="_blank">Langeland's Sirius</a></li>
     <li><a href="https://github.com/nordprojects/sirius" target="_blank">Nord Projects' Sirius</a></li>
   </ul>
+  </p>
 
 </section>
 

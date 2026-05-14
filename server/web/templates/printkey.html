@@ -9,7 +9,7 @@
     <label>PNG image
       <input type="file" name="file" accept="image/*" required>
     </label>
-    <button type="submit" {% if not is_online %}disabled{% endif %}>Send</button>
+    <button class="btn" type="submit" {% if not is_online %}disabled{% endif %}>Send</button>
   </form>
 </div>
 {% endblock %}

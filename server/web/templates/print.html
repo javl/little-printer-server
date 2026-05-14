@@ -12,7 +12,7 @@
     <label>PNG image (384px wide, black and white)
       <input type="file" name="file" accept="image/*" required>
     </label>
-    <button type="submit" {% if not is_online %}disabled{% endif %}>Send to printer</button>
+    <button class="btn" type="submit" {% if not is_online %}disabled{% endif %}>Send to printer</button>
   </form>
 
   <p>

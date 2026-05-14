@@ -16,6 +16,9 @@
   <a href="/" class="brand">Little Printer</a>
   <div class="nav-links">
     {% if request.session.get("user_id") %}
+      {% if user %}
+      {{ user.display_name or user.username }}
+      {% endif %}
       <a href="/login/logout">Sign out</a>
     {% else %}
       <a href="/about">About &amp; Privacy</a>
@@ -29,10 +32,10 @@
   {% if request.session.get("user_id") %}
   {% set path = request.url.path %}
   <aside class="sidebar">
-    <div class="sidebar-user">
+    {# <div class="sidebar-user">
       <div class="sidebar-avatar">{{ (request.session.get("username") or "?")[0].upper() }}</div>
       <span class="sidebar-username">{{ request.session.get("username") }}</span>
-    </div>
+    </div> #}
     <nav class="sidebar-nav">
       <div>
         <a href="/" class="sidebar-link{% if path == '/' %} active{% endif %}">

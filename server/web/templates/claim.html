@@ -27,10 +27,10 @@
     </label>
     {% if conflict_printer %}
     <input type="hidden" name="overwrite_existing" value="true">
-    <button type="submit" class="btn-danger">Update existing printer</button>
+    <button type="submit" class="btn btn-danger">Update existing printer</button>
     <a href="/claim" class="btn btn-secondary">Cancel</a>
     {% else %}
-    <button type="submit">Claim printer</button>
+    <button type="submit" class="btn">Claim printer</button>
     {% endif %}
   </form>
 </div>
