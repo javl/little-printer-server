@@ -79,5 +79,6 @@ async def design_print_image(
     db.add(msg)
     printer.last_print_at = datetime.datetime.utcnow()
     db.commit()
+    Message.prune_history(db, printer.id, user.print_history_amount)
 
     return JSONResponse({"status": "ok", "print_id": print_id})

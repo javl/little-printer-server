@@ -62,6 +62,8 @@ async def printkey_print(
     )
     db.add(msg)
     db.commit()
+    keep = max((u.print_history_amount for u in printer.users), default=10)
+    Message.prune_history(db, printer.id, keep)
 
     return JSONResponse({"status": "sent"})
 

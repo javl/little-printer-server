@@ -205,7 +205,7 @@ async def print_submit(
         flash(request, err)
         return RedirectResponse(f"/printer/{printer_id}/print", status_code=303)
 
-    return await _send_print(request, db, printer, pixels_image, sender_name=user.username)
+    return await _send_print(request, db, printer, pixels_image, sender_name=user.username, keep=user.print_history_amount)
 
 
 @router.post("/printer/{printer_id}/printkey/add")
@@ -275,7 +275,7 @@ async def reprint(
         raise HTTPException(404)
 
     pixels_image = image_encoding.png_pipeline(msg.pixels)
-    return await _send_print(request, db, printer, pixels_image, sender_name=user.username)
+    return await _send_print(request, db, printer, pixels_image, sender_name=user.username, keep=user.print_history_amount)
 
 
 # --- helpers ---
@@ -327,7 +327,7 @@ async def _process_upload(file: UploadFile):
         return None, f"Could not process image: {e}"
 
 
-async def _send_print(request, db, printer, pixels_image, sender_name=""):
+async def _send_print(request, db, printer, pixels_image, sender_name="", keep: int = 10):
     import io as _io
     buf = _io.BytesIO()
     pixels_image.save(buf, format="PNG")
@@ -350,6 +350,7 @@ async def _send_print(request, db, printer, pixels_image, sender_name=""):
     db.add(msg)
     printer.last_print_at = datetime.datetime.utcnow()
     db.commit()
+    Message.prune_history(db, printer.id, keep)
 
     flash(request, "Sent to printer.")
     return RedirectResponse(f"/printer/{printer.id}", status_code=303)

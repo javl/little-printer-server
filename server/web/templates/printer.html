@@ -14,7 +14,9 @@
 </div>
 
 <h2>Print history</h2>
-{% if messages %}
+{% if user.print_history_amount == 0 %}
+<p style="color:var(--text-muted); font-size:0.9rem">Print history is disabled. Update your settings to enable it.</p>
+{% elif messages %}
 <table class="message-table">
   <thead>
     <tr><th>Time</th><th>Sender</th><th>Status</th><th></th></tr>
