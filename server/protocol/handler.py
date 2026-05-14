@@ -130,9 +130,11 @@ async def _handle_join_request(
 
     claim = db.query(ClaimCode).filter_by(hardware_xor=msg.hardware_xor).first()
     if claim is None:
+        registry.mark_pending_key(msg.device_address, bridge.address)
         logger.info("Printer %s joined but no claim code found", msg.device_address)
         return
 
+    registry.clear_pending_key(msg.device_address)
     command_id = Message.get_next_print_id(db)
     cmd = encoders.encode_add_key(command_id, msg.device_address, claim.claim_code)
     await bridge.send(cmd)

@@ -149,13 +149,13 @@ async def claim_submit(
         if printer.name is None or already_owned:
             printer.name = printer_name
 
-        if registry.device_is_online(printer.device_address):
+        bridge_conn = registry.find_bridge_for_key_install(printer.device_address)
+        if bridge_conn:
+            import asyncio
             command_id = Message.get_next_print_id(db)
             cmd = encoders.encode_add_key(command_id, printer.device_address, code)
-            bridge = registry.find_bridge_for_device(printer.device_address)
-            if bridge:
-                import asyncio
-                asyncio.create_task(bridge.send(cmd))
+            asyncio.create_task(bridge_conn.send(cmd))
+            registry.clear_pending_key(printer.device_address)
 
     db.commit()
     flash(request, f"Printer '{printer_name}' claimed. Power-cycle the printer to complete pairing.")

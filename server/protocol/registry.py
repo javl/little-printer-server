@@ -46,6 +46,11 @@ class BridgeConn:
 
 _bridges: dict[str, BridgeConn] = {}
 
+# Tracks device_address → bridge_address for devices that sent printer_join_request
+# but had no matching claim code yet. Persists beyond the online timeout so
+# claim_submit can send add_key even after the device is marked offline.
+_pending_key_bridges: dict[str, str] = {}
+
 
 def register(bridge: BridgeConn) -> None:
     _bridges[bridge.address] = bridge
@@ -55,6 +60,9 @@ def register(bridge: BridgeConn) -> None:
 def deregister(bridge_conn: BridgeConn) -> None:
     if _bridges.get(bridge_conn.address) is bridge_conn:
         _bridges.pop(bridge_conn.address)
+        to_remove = [addr for addr, b in _pending_key_bridges.items() if b == bridge_conn.address]
+        for addr in to_remove:
+            _pending_key_bridges.pop(addr)
         logger.info("Bridge %s disconnected", bridge_conn.address)
 
 
@@ -71,6 +79,27 @@ def find_bridge_for_device(device_address: str) -> BridgeConn | None:
 
 def device_is_online(device_address: str) -> bool:
     return find_bridge_for_device(device_address) is not None
+
+
+def mark_pending_key(device_address: str, bridge_address: str) -> None:
+    """Record that this device needs a key from the given bridge."""
+    _pending_key_bridges[device_address] = bridge_address
+
+
+def clear_pending_key(device_address: str) -> None:
+    _pending_key_bridges.pop(device_address, None)
+
+
+def find_bridge_for_key_install(device_address: str) -> BridgeConn | None:
+    """Find the bridge to send add_key to. Online device takes priority;
+    falls back to the bridge that last received a join request from this device."""
+    bridge = find_bridge_for_device(device_address)
+    if bridge:
+        return bridge
+    bridge_address = _pending_key_bridges.get(device_address)
+    if bridge_address:
+        return _bridges.get(bridge_address)
+    return None
 
 
 async def send_to_device(device_address: str, msg: dict) -> bool:
