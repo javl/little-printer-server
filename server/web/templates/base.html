@@ -13,7 +13,10 @@
 </head>
 <body>
 <nav class="top-nav">
-  <a href="/" class="brand">Little Printer</a>
+  <a href="/" class="brand">
+  <img src="/static/face.svg" height="32" alt="Little Printer logo" class="logo">
+  Little Printer
+  </a>
   <div class="nav-links">
     {% if request.session.get("user_id") %}
       {% if user %}
