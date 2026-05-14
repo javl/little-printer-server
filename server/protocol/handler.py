@@ -65,7 +65,7 @@ async def accept(websocket: WebSocket) -> None:
     except Exception as e:
         logger.exception("Bridge %s error: %s", msg.bridge_address, e)
     finally:
-        test_task.cancel()
+        # test_task.cancel()
         registry.deregister(bridge_conn)
         db.close()
 
