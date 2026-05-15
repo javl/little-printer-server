@@ -8,8 +8,8 @@ services:
       DATABASE_URL: sqlite:///./data/data-dev.sqlite
       DEBUG: "true"
     volumes:
-      - ./data:/app/data
-      - ./server:/app/server
+      - server-data:/app/data
+      #- ./server:/app/server
 
   db:
     image: postgres:16-alpine
@@ -22,3 +22,4 @@ services:
 
 volumes:
   pgdata:
+  server-data:
