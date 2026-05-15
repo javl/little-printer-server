@@ -23,3 +23,10 @@ services:
 volumes:
   pgdata:
   server-data:
+
+labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.littleprinter.rule=PathPrefix(`/littleprinter`)"
+  - "traefik.http.services.littleprinter.loadbalancer.server.port=8000"
+  - "traefik.http.middlewares.littleprinter-strip.stripprefix.prefixes=/littleprinter"
+  - "traefik.http.routers.littleprinter.middlewares=littleprinter-strip@docker"
