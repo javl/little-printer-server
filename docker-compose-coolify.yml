@@ -1,0 +1,27 @@
+version: '3.8'
+services:
+  server:
+    build: .
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.server.rule=Host(`littleprinter.jaspervanloenen.com`)
+      - traefik.http.services.server.loadbalancer.server.port=8000
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://lp:lp@db:5432/littleprinter
+      DEBUG: false
+    volumes:
+      - server-data:/app/data
+    depends_on:
+      - db
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: littleprinter
+      POSTGRES_USER: lp
+      POSTGRES_PASSWORD: lp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
+  server-data:
