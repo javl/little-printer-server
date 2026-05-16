@@ -27,12 +27,20 @@
       <a href="/login/register">Register</a>
     {% endif %}
   </div>
+  {% if request.session.get("user_id") %}
+  <button class="nav-hamburger" id="nav-hamburger" aria-label="Open menu" aria-expanded="false">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+  {% endif %}
 </nav>
 
 <div class="page-wrapper">
   {% if request.session.get("user_id") %}
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
   {% set path = request.url.path %}
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     {# <div class="sidebar-user">
       <div class="sidebar-avatar">{{ (request.session.get("username") or "?")[0].upper() }}</div>
       <span class="sidebar-username">{{ request.session.get("username") }}</span>
@@ -76,6 +84,14 @@
             <path d="M12 1L3 5v6c0 5.55 4.05 10.74 9 12 4.95-1.26 9-6.45 9-12V5l-9-4z"/>
           </svg>
           About &amp; Privacy
+        </a>
+        <a href="/logout" class="sidebar-link hide-mobile">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
         </a>
       </div>
       <div class="sidebar-support">
