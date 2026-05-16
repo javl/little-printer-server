@@ -46,7 +46,7 @@ async def register_page(request: Request):
 @router.post("/register")
 async def register_submit(
     request: Request,
-    display_name: str = Form(...),
+    display_name: str | None = Form(None),
     username: str = Form(...),
     password: str = Form(...),
     password_confirm: str = Form(...),
@@ -68,7 +68,8 @@ async def register_submit(
             flash(request, e)
         return templates.TemplateResponse(request, "register.html", status_code=400)
 
-    user = User(username=username.strip(), display_name=display_name.strip())
+    normalized_display_name = (display_name or "").strip()
+    user = User(username=username.strip(), display_name=normalized_display_name)
     user.password_hash = generate_password_hash(password)
     user.generate_api_key()
     db.add(user)
