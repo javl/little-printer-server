@@ -41,10 +41,6 @@
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
   {% set path = request.url.path %}
   <aside class="sidebar" id="sidebar">
-    {# <div class="sidebar-user">
-      <div class="sidebar-avatar">{{ (request.session.get("username") or "?")[0].upper() }}</div>
-      <span class="sidebar-username">{{ request.session.get("username") }}</span>
-    </div> #}
     <nav class="sidebar-nav">
       <div>
         <a href="/" class="sidebar-link{% if path == '/' %} active{% endif %}">
