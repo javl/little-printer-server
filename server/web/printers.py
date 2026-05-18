@@ -1,6 +1,9 @@
 """Printer management routes: overview, claim, print."""
 import logging
 import datetime
+import pathlib
+
+_WELCOME_IMAGE_PATH = pathlib.Path(__file__).parent / "static" / "claim_successful.png"
 
 from fastapi import APIRouter, Request, Form, Depends, UploadFile, File, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse
@@ -86,6 +89,7 @@ async def claim_page(request: Request, db: Session = Depends(get_db)):
         "printer_name": "",
         "conflict_printer": None,
         "allow_announcements": True,
+        "print_welcome": True,
     })
 
 
@@ -96,6 +100,7 @@ async def claim_submit(
     printer_name: str = Form(...),
     overwrite_existing: bool = Form(False),
     allow_announcements: bool = Form(False),
+    print_welcome: bool = Form(False),
     db: Session = Depends(get_db),
 ):
     user = require_user(request, db)
@@ -110,6 +115,7 @@ async def claim_submit(
             "printer_name": printer_name,
             "conflict_printer": None,
             "allow_announcements": allow_announcements,
+            "print_welcome": print_welcome,
         }, status_code=400)
 
     code = claiming.canonicalize(claim_code)
@@ -122,6 +128,7 @@ async def claim_submit(
             "printer_name": printer_name,
             "conflict_printer": None,
             "allow_announcements": allow_announcements,
+            "print_welcome": print_welcome,
         }, status_code=400)
 
     printer = db.query(Printer).filter_by(hardware_xor=hardware_xor).first()
@@ -133,6 +140,7 @@ async def claim_submit(
             "printer_name": printer_name,
             "conflict_printer": printer,
             "allow_announcements": allow_announcements,
+            "print_welcome": print_welcome,
         }, status_code=409)
 
     if existing is None:
@@ -164,6 +172,31 @@ async def claim_submit(
             registry.clear_pending_key(printer.device_address)
 
     db.commit()
+
+    if print_welcome and printer is not None:
+        try:
+            welcome_data = _WELCOME_IMAGE_PATH.read_bytes()
+            welcome_image = image_encoding.png_pipeline(welcome_data)
+            import io as _io
+            buf = _io.BytesIO()
+            welcome_image.save(buf, format="PNG")
+            print_id = Message.get_next_print_id(db)
+            cmd = encoders.encode_print(print_id, printer.device_address, welcome_image)
+            sent = await registry.send_to_device(printer.device_address, cmd)
+            if sent:
+                msg = Message(
+                    pixels=buf.getvalue(),
+                    print_id=print_id,
+                    sender_name="system",
+                    target_printer_id=printer.id,
+                )
+                db.add(msg)
+                printer.last_print_at = datetime.datetime.utcnow()
+                db.commit()
+                Message.prune_history(db, printer.id, user.print_history_amount)
+        except Exception:
+            logger.exception("Failed to send welcome message to printer %s", printer.device_address)
+
     flash(request, f"Printer '{printer_name}' claimed. Power-cycle the printer to complete pairing.")
     return RedirectResponse("/", status_code=303)
 

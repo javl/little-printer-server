@@ -32,6 +32,12 @@
     <small style="font-style: italic;">Allows admin to print announcements (e.g. maintenance notifications)</small>
     <br><br>
 
+    <input type="checkbox" id="print_welcome" name="print_welcome" style="display: inline-block" value="true" {% if print_welcome %}checked{% endif %}>
+    <label style="display: inline-block;margin:0" class="checkbox-label" for="print_welcome">Print welcome message
+    </label><br>
+    <small style="font-style: italic;">Send a welcome print to the printer after claiming</small>
+    <br><br>
+
     {% if conflict_printer %}
     <input type="hidden" name="overwrite_existing" value="true">
     <button type="submit" class="btn btn-danger">Update existing printer</button>
