@@ -774,7 +774,7 @@ li.led-state {
 }
 
 .led-icon.white-blinking {
-  animation: blink 2s infinite;
+  animation: blink 1.63s infinite;
 }
 .led-icon.white-solid {
   background: #fff;
@@ -788,18 +788,18 @@ li.led-state {
 
 @keyframes blink {
   0%,
-  5% {
+  10% {
   background: #fff;
   }
-  6%,
-  12% {
+  11%,
+  20% {
   background: #6b6560;
   }
-  13%,
-  18% {
+  21%,
+  30% {
     background: #fff;
   }
-  23%,
+  31%,
   100% {
     background: #6b6560;
   }
