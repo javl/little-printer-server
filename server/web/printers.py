@@ -85,6 +85,7 @@ async def claim_page(request: Request, db: Session = Depends(get_db)):
         "claim_code": "",
         "printer_name": "",
         "conflict_printer": None,
+        "allow_announcements": True,
     })
 
 
@@ -94,6 +95,7 @@ async def claim_submit(
     claim_code: str = Form(...),
     printer_name: str = Form(...),
     overwrite_existing: bool = Form(False),
+    allow_announcements: bool = Form(False),
     db: Session = Depends(get_db),
 ):
     user = require_user(request, db)
@@ -107,6 +109,7 @@ async def claim_submit(
             "claim_code": claim_code,
             "printer_name": printer_name,
             "conflict_printer": None,
+            "allow_announcements": allow_announcements,
         }, status_code=400)
 
     code = claiming.canonicalize(claim_code)
@@ -118,6 +121,7 @@ async def claim_submit(
             "claim_code": claim_code,
             "printer_name": printer_name,
             "conflict_printer": None,
+            "allow_announcements": allow_announcements,
         }, status_code=400)
 
     printer = db.query(Printer).filter_by(hardware_xor=hardware_xor).first()
@@ -128,6 +132,7 @@ async def claim_submit(
             "claim_code": code,
             "printer_name": printer_name,
             "conflict_printer": printer,
+            "allow_announcements": allow_announcements,
         }, status_code=409)
 
     if existing is None:
@@ -148,6 +153,7 @@ async def claim_submit(
         printer.used_claim_code = code
         if printer.name is None or already_owned:
             printer.name = printer_name
+        printer.allow_announcements = allow_announcements
 
         bridge_conn = registry.find_bridge_for_key_install(printer.device_address)
         if bridge_conn:

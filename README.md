@@ -29,13 +29,18 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 
 ## Database
 
+Run migrations before starting the server for the first time, and after each update:
+
 ```bash
-# Apply migrations (creates tables on first run, or updates an existing database)
+# Local dev
 .venv/bin/alembic upgrade head
 
-# With Docker
-docker compose run --rm server alembic upgrade head
+# Docker (tables already exist from a previous create_all? stamp first)
+docker compose exec server alembic stamp head   # only needed once on existing DBs
+docker compose exec server alembic upgrade head
 ```
+
+In Docker, migrations also run automatically on container startup.
 
 ## Create a user account
 
@@ -90,7 +95,7 @@ curl -X POST "http://localhost:8000/api/v1/printer/<id>/print?api_key=<key>" \
 
 ```bash
 # Create user (prompts for password)
-.venv/bin/python -m server.cli create-user <username>
+python -m server.cli create-user <username>
 
 # Reset password
 .venv/bin/python -m server.cli reset-password <username>
@@ -100,6 +105,33 @@ curl -X POST "http://localhost:8000/api/v1/printer/<id>/print?api_key=<key>" \
 
 # Apply pending database migrations
 .venv/bin/python -m server.cli db-upgrade
+
+# creates test printer with claim code
+python -m server.cli fake-printer
+
+# turn user into admin
+python -m server.cli set-admin <username>
+
+# revoke admin rights from user
+python -m server.cli set-admin <username> --revoke
+
+# print all usernames
+python -m server.cli list-users
+
+
+```
+
+## Tests
+
+```bash
+# Install pytest (first time only)
+uv pip install --python .venv/bin/python pytest
+
+# Run all tests
+.venv/bin/pytest tests/ -v
+
+# Run a single test file
+.venv/bin/pytest tests/test_cli.py -v
 ```
 
 ## Docker

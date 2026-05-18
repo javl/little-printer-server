@@ -36,13 +36,17 @@
   <div class="printer-card printer-card-pending">
     <div class="printer-card-header">
       <span class="printer-card-name">{{ claim.name or claim.claim_code }}</span>
-      <span class="status pending">Pending</span>
+      <span class="status pending">Waiting for first connection</span>
     </div>
     <p class="printer-card-footer">Claim saved. This printer will appear online after it connects for the first time.</p>
   </div>
   {% endfor %}
 </div>
 {% else %}
-<p style="color:var(--text-secondary)">No printers yet. <a href="/printers">Claim a printer</a> to get started.</p>
+<p style="color:var(--text-secondary)">No printers yet.</p>
+
+<a href="/claim" class="btn">Claim a printer!</a>
+
+
 {% endif %}
 {% endblock %}

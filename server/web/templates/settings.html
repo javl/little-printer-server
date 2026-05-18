@@ -4,9 +4,18 @@
 <h1>Settings</h1>
 
 <section>
+  <h2>Username</h2>
+  <form method="post" action="/settings/change-username" class="form-page">
+    <label>Can't be changed after registration
+      <input type="text" name="username" placeholder="{{ user.username }}" required maxlength="64" autocomplete="off" readonly>
+    </label>
+  </form>
+</section>
+
+<section>
   <h2>Display name</h2>
   <form method="post" action="/settings/change-display-name" class="form-page">
-    <label>Display name
+    <label>Can be shown on prints (in the future, currently not used yet)
       <input type="text" name="display_name" value="{{ user.display_name }}" required maxlength="64" autocomplete="off">
     </label>
     <button class="btn" type="submit">Save</button>
@@ -16,7 +25,8 @@
 <section>
   <h2>Print history</h2>
   <form method="post" action="/settings/change-print-history-amount" class="form-page">
-    <label>Number of prints to keep on the server for reprinting (0-10)<br><small>Note: updating this value will immediately remove any existing prints beyond the new limit from the server.</small>
+    <label>Number of prints to keep on the server for reprinting (0-10)<br>
+    <small>Note: lowering this value below the current number of saved prints will remove the oldest prints up to the new limit.</small>
       <input type="number" name="print_history_amount" value="{{ user.print_history_amount }}" required min="0" max="10" autocomplete="off">
     </label>
     <button class="btn" type="submit">Save</button>

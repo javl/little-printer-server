@@ -2,11 +2,17 @@
 from fastapi import Request, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from jinja2 import Environment, FileSystemLoader
 from sqlalchemy.orm import Session
 
 from server.models.user import User
+from server.config import settings
 
-templates = Jinja2Templates(directory="server/web/templates")
+_env = Environment(
+    loader=FileSystemLoader("server/web/templates"),
+    auto_reload=settings.DEBUG,
+)
+templates = Jinja2Templates(env=_env)
 
 
 def get_current_user(request: Request, db: Session) -> User | None:

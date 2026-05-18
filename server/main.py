@@ -7,11 +7,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from server.config import settings
-from server.db import engine
 from server.models.user import User
 from server.models.hardware import Bridge, Printer, ClaimCode, PrintKey
 from server.models.messages import Message
-from server.db import Base
 from server.protocol import handler, registry
 from server.web import about, auth, printers, api, printkey, design, personality
 from server.web import settings as web_settings
@@ -21,7 +19,6 @@ logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
     asyncio.create_task(registry.timeout_loop())
     logging.getLogger(__name__).debug("DEBUG logging is active")
     yield

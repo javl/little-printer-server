@@ -10,4 +10,6 @@ COPY . .
 ENV DATABASE_URL=sqlite:///./data.sqlite
 ENV SECRET_KEY=""
 
-CMD ["python", "run.py"]
+COPY entrypoint.sh .
+RUN chmod +x entrypoint.sh
+CMD ["./entrypoint.sh"]

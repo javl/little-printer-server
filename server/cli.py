@@ -1,5 +1,8 @@
 """Management CLI commands."""
+import datetime
 import os
+import shutil
+import subprocess
 import sys
 
 import click
@@ -51,6 +54,7 @@ def reset_password(username, password):
     from server.models.user import User
     db = SessionLocal()
     try:
+
         user = db.query(User).filter_by(username=username).first()
         if user is None:
             click.echo(f"User '{username}' not found.", err=True)
@@ -118,14 +122,101 @@ def set_admin(username, revoke):
     finally:
         db.close()
 
+@cli.command("list-users")
+def list_users():
+    """Print all usernames."""
+    _init_db()
+    from server.models.user import User
+    db = SessionLocal()
+    try:
+        users = db.query(User).all()
+        if not users:
+            click.echo("No users found.")
+        else:
+            for user in users:
+                click.echo(user.username)
+    finally:
+        db.close()
+
 
 @cli.command("db-upgrade")
 def db_upgrade():
     """Run Alembic migrations (upgrade head)."""
     from alembic.config import Config
     from alembic import command
-    cfg = Config("migrations/alembic.ini")
+    cfg = Config("alembic.ini")
     command.upgrade(cfg, "head")
+
+
+@cli.command("db-backup")
+@click.argument("output", required=False)
+def db_backup(output):
+    """Backup the database. OUTPUT defaults to backup_YYYYMMDD_HHMMSS.<ext>."""
+    url = settings.DATABASE_URL
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    if url.startswith("sqlite"):
+        db_path = url[len("sqlite:///"):]
+        if not output:
+            output = f"backup_{timestamp}.sqlite"
+        import sqlite3
+        src = sqlite3.connect(db_path)
+        dst = sqlite3.connect(output)
+        src.backup(dst)
+        src.close()
+        dst.close()
+        click.echo(f"SQLite backup saved to {output}")
+
+    elif url.startswith("postgresql") or url.startswith("postgres"):
+        if not output:
+            output = f"backup_{timestamp}.dump"
+        result = subprocess.run(
+            ["pg_dump", "--format=custom", f"--dbname={url}", f"--file={output}"]
+        )
+        if result.returncode != 0:
+            click.echo("Backup failed.", err=True)
+            sys.exit(1)
+        click.echo(f"PostgreSQL backup saved to {output}")
+
+    else:
+        click.echo(f"Unsupported DATABASE_URL scheme: {url}", err=True)
+        sys.exit(1)
+
+
+@cli.command("db-restore")
+@click.argument("backup_file")
+@click.option("--yes", is_flag=True, default=False, help="Skip confirmation prompt.")
+def db_restore(backup_file, yes):
+    """Restore the database from a backup file. Overwrites existing data."""
+    if not os.path.exists(backup_file):
+        click.echo(f"File not found: {backup_file}", err=True)
+        sys.exit(1)
+
+    url = settings.DATABASE_URL
+
+    if not yes:
+        click.confirm(
+            f"Restore from '{backup_file}'? This will overwrite the current database.",
+            abort=True,
+        )
+
+    if url.startswith("sqlite"):
+        db_path = url[len("sqlite:///"):]
+        shutil.copy2(backup_file, db_path)
+        click.echo(f"SQLite database restored from {backup_file}")
+
+    elif url.startswith("postgresql") or url.startswith("postgres"):
+        result = subprocess.run(
+            ["pg_restore", "--clean", "--if-exists", f"--dbname={url}", backup_file]
+        )
+        if result.returncode != 0:
+            click.echo("Restore failed.", err=True)
+            sys.exit(1)
+        click.echo(f"PostgreSQL database restored from {backup_file}")
+
+    else:
+        click.echo(f"Unsupported DATABASE_URL scheme: {url}", err=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

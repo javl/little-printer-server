@@ -3,7 +3,7 @@
 {% block content %}
 <div class="form-page">
   <h1>Claim a printer</h1>
-  <p>Enter the claim code printed on your Little Printer label.</p>
+  <p>Enter your printer's claim code</p>
   {% if conflict_printer %}
   <div class="callout-warning">
     <p>You already added this printer.</p>
@@ -23,8 +23,15 @@
              value="{{ claim_code }}">
     </label>
     <label>Printer name
-      <input type="text" name="printer_name" required maxlength="64" value="{{ printer_name }}">
+      <input type="text" name="printer_name" required maxlength="64" placeholder="My Little Printer" value="{{ printer_name }}">
     </label>
+
+    <input type="checkbox" id="allow_announcements" name="allow_announcements" style="display: inline-block" value="true" {% if allow_announcements %}checked{% endif %}>
+    <label style="display: inline-block;margin:0" class="checkbox-label" for="allow_announcements">Allow announcements
+    </label><br>
+    <small style="font-style: italic;">Allows admin to print announcements (e.g. maintenance notifications)</small>
+    <br><br>
+
     {% if conflict_printer %}
     <input type="hidden" name="overwrite_existing" value="true">
     <button type="submit" class="btn btn-danger">Update existing printer</button>
@@ -33,5 +40,28 @@
     <button type="submit" class="btn">Claim printer</button>
     {% endif %}
   </form>
+
+  <section>
+
+  <p>
+     <h3>Getting your claim code:</h3>
+  <ol>
+  <li>Make sure your bridge is turned on and connected to the network</li>
+  <li>Open your Little Printer and remove the paper</li>
+  <li>Press and hold the reset button on the inside until the light on top turns off</li>
+  <li>Put the paper back in and close the printer.</li>
+  <li>The printer will look for the bridge </li>
+  </ol>
+
+
+     <h3>Little Printer indicator light states:</h3>
+  <ul class="led-states">
+  <li class="led-state"><div class="led-icon white-blinking"></div> <strong>White blinking</strong> looking for a bridge</li>
+  <li class="led-state"><div class="led-icon white-solid"></div> <strong>White solid</strong> ready to claim: press button to print claim code</li>
+  <li class="led-state"><div class="led-icon off"></div> <strong>Off</strong> connected and ready to print</li>
+  <li class="led-state"><div class="led-icon red-solid"></div> <strong>Red solid</strong> papererror</li>
+  </ul>
+  </p>
+</section>
 </div>
 {% endblock %}

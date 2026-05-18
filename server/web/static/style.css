@@ -64,11 +64,17 @@ body {
   color: #fff;
 }
 .top-nav a.brand {
+  display: flex;
+  align-items: center;
   font-weight: 700;
   margin-left: 0;
   letter-spacing: -0.02em;
   color: #fff;
   font-size: 1rem;
+
+  img {
+    margin-right: .5rem;
+  }
 }
 
 /* ── Layout ── */
@@ -266,7 +272,9 @@ h3 {
 
 /* ── Forms ── */
 .form-page {
-  max-width: 400px;
+  /* max-width: 400px; */
+  min-width: 320px;
+  max-width: 680px;
 }
 
 label {
@@ -739,5 +747,60 @@ hr {
 
   .nav-links {
     display: none;
+  }
+}
+
+/* Led idicator example */
+
+ul.led-states{
+  padding-left: 1.2rem;
+}
+
+li.led-state {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.led-icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  /* background: var(--text-muted); */
+  border: 1px solid var(--text-muted);
+}
+
+.led-icon.white-blinking {
+  animation: blink 2s infinite;
+}
+.led-icon.white-solid {
+  background: #fff;
+}
+.led-icon.off {
+  background: #6b6560;
+}
+.led-icon.red-solid {
+  background: #e20202;
+}
+
+@keyframes blink {
+  0%,
+  5% {
+  background: #fff;
+  }
+  6%,
+  12% {
+  background: #6b6560;
+  }
+  13%,
+  18% {
+    background: #fff;
+  }
+  23%,
+  100% {
+    background: #6b6560;
   }
 }

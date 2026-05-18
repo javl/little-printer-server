@@ -8,7 +8,9 @@ services:
       DATABASE_URL: postgresql://lp:lp@db:5432/littleprinter
       DEBUG: "true"
     volumes:
-      - server-data:/app/data
+      - server-data:/server
+      - ./server/web/static:/app/server/web/static
+      - ./server/web/templates:/app/server/web/templates
     depends_on:
       - db
 
