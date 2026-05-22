@@ -197,7 +197,7 @@ async def claim_submit(
         except Exception:
             logger.exception("Failed to send welcome message to printer %s", printer.device_address)
 
-    flash(request, f"Printer '{printer_name}' claimed. Power-cycle the printer to complete pairing.")
+    flash(request, f"Printer '{printer_name}' claimed. You might need to power-cycle the printer to complete pairing.")
     return RedirectResponse("/", status_code=303)
 
 
