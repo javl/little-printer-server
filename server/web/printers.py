@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from server.db import get_db
 from server.coding import claiming, image_encoding, encoders
-from server.models.hardware import Printer, ClaimCode, PrintKey
+from server.models.hardware import Printer, ClaimCode, PrintKey, user_print_key
 from server.models.messages import Message
 from server.protocol import registry
 from server.models.user import User
@@ -27,11 +27,14 @@ async def landing(request: Request, db: Session = Depends(get_db)):
     if user:
         printers = _get_owned_printers(user.id, db)
         pending_claims = _get_pending_claims(user.id, db)
+        shared_keys = _get_shared_keys(user.id, db)
         online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
+        online |= {k.printer.device_address for k in shared_keys if registry.device_is_online(k.printer.device_address)}
         return templates.TemplateResponse(request, "dashboard.html", {
             "user": user,
             "printers": printers,
             "pending_claims": pending_claims,
+            "shared_keys": shared_keys,
             "online": online,
         })
     return templates.TemplateResponse(request, "landing.html")
@@ -42,10 +45,12 @@ async def printers_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
     printers = _get_owned_printers(user.id, db)
     pending_claims = _get_pending_claims(user.id, db)
+    shared_keys = _get_shared_keys(user.id, db)
     return templates.TemplateResponse(request, "overview.html", {
         "user": user,
         "printers": printers,
         "pending_claims": pending_claims,
+        "shared_keys": shared_keys,
     })
 
 
@@ -204,7 +209,7 @@ async def claim_submit(
 @router.get("/printer/{printer_id}", response_class=HTMLResponse)
 async def printer_detail(printer_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    printer = _get_owned_printer(printer_id, user.id, db)
+    printer, is_owner = _get_accessible_printer(printer_id, user.id, db)
     Message.timeout_updates(db)
     messages = (
         db.query(Message)
@@ -214,15 +219,19 @@ async def printer_detail(printer_id: int, request: Request, db: Session = Depend
         .all()
     )
     return templates.TemplateResponse(request, "printer.html", {
-        "user": user, "printer": printer,
+        "user": user, "printer": printer, "is_owner": is_owner,
         "messages": messages, "is_online": registry.device_is_online(printer.device_address),
+        "key_is_active": is_owner or _user_has_active_key_access(printer_id, user.id, db),
     })
 
 
 @router.get("/printer/{printer_id}/print", response_class=HTMLResponse)
 async def print_page(printer_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    printer = _get_owned_printer(printer_id, user.id, db)
+    printer, is_owner = _get_accessible_printer(printer_id, user.id, db)
+    if not is_owner and not _user_has_active_key_access(printer_id, user.id, db):
+        flash(request, "Your print key has been disabled.")
+        return RedirectResponse(f"/printer/{printer_id}", status_code=303)
     return templates.TemplateResponse(request, "print.html", {
         "user": user, "printer": printer,
         "is_online": registry.device_is_online(printer.device_address),
@@ -237,7 +246,10 @@ async def print_submit(
     db: Session = Depends(get_db),
 ):
     user = require_user(request, db)
-    printer = _get_owned_printer(printer_id, user.id, db)
+    printer, is_owner = _get_accessible_printer(printer_id, user.id, db)
+    if not is_owner and not _user_has_active_key_access(printer_id, user.id, db):
+        flash(request, "Your print key has been disabled.")
+        return RedirectResponse(f"/printer/{printer_id}", status_code=303)
 
     pixels_image, err = await _process_upload(file)
     if err:
@@ -248,12 +260,30 @@ async def print_submit(
 
 
 @router.post("/printer/{printer_id}/printkey/add")
-async def add_print_key(printer_id: int, request: Request, db: Session = Depends(get_db)):
+async def add_print_key(
+    printer_id: int,
+    request: Request,
+    label: str = Form(""),
+    db: Session = Depends(get_db),
+):
     user = require_user(request, db)
     printer = _get_owned_printer(printer_id, user.id, db)
-    key = PrintKey(printer_id=printer.id, secret=PrintKey.generate_secret())
+    key = PrintKey(printer_id=printer.id, secret=PrintKey.generate_secret(), label=label.strip())
     db.add(key)
     db.commit()
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
+
+@router.post("/printer/{printer_id}/printkey/{key_id}/toggle")
+async def toggle_print_key(
+    printer_id: int, key_id: int, request: Request, db: Session = Depends(get_db)
+):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    key = db.query(PrintKey).filter_by(id=key_id, printer_id=printer.id).first()
+    if key:
+        key.is_active = not key.is_active
+        db.commit()
     return RedirectResponse(f"/printer/{printer_id}", status_code=303)
 
 
@@ -264,10 +294,52 @@ async def delete_print_key(
     user = require_user(request, db)
     printer = _get_owned_printer(printer_id, user.id, db)
     key = db.query(PrintKey).filter_by(id=key_id, printer_id=printer.id).first()
-    if key:
+    if key and not key.is_active:
         db.delete(key)
         db.commit()
     return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
+
+@router.get("/printers/add-by-key", response_class=HTMLResponse)
+async def add_by_key_page(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    return templates.TemplateResponse(request, "add_by_key.html", {"user": user, "key_value": ""})
+
+
+@router.post("/printers/add-by-key")
+async def add_by_key_submit(
+    request: Request,
+    key_value: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = require_user(request, db)
+    key_value = key_value.strip()
+    print_key = (
+        db.query(PrintKey)
+        .filter_by(secret=key_value)
+        .first()
+    )
+    if print_key is None:
+        flash(request, "Print key not found.")
+        return templates.TemplateResponse(request, "add_by_key.html", {"user": user, "key_value": key_value}, status_code=400)
+
+    if not print_key.is_active:
+        flash(request, "This print key has been disabled.")
+        return templates.TemplateResponse(request, "add_by_key.html", {"user": user, "key_value": key_value}, status_code=400)
+
+    if _user_has_printer(print_key.printer, user.id):
+        flash(request, "You already own this printer.")
+        return RedirectResponse("/printers", status_code=303)
+
+    if user in print_key.users:
+        flash(request, "You already have access to this printer via this key.")
+        return RedirectResponse("/printers", status_code=303)
+
+    print_key.users.append(user)
+    db.commit()
+    printer_name = print_key.printer.name or print_key.printer.device_address
+    flash(request, f"Access granted to '{printer_name}'.")
+    return RedirectResponse("/printers", status_code=303)
 
 
 @router.post("/printer/{printer_id}/rename")
@@ -308,7 +380,10 @@ async def reprint(
     printer_id: int, message_id: int, request: Request, db: Session = Depends(get_db)
 ):
     user = require_user(request, db)
-    printer = _get_owned_printer(printer_id, user.id, db)
+    printer, is_owner = _get_accessible_printer(printer_id, user.id, db)
+    if not is_owner and not _user_has_active_key_access(printer_id, user.id, db):
+        flash(request, "Your print key has been disabled.")
+        return RedirectResponse(f"/printer/{printer_id}", status_code=303)
     msg = db.query(Message).filter_by(id=message_id, target_printer_id=printer.id).first()
     if msg is None:
         raise HTTPException(404)
@@ -318,6 +393,41 @@ async def reprint(
 
 
 # --- helpers ---
+
+def _get_accessible_printer(printer_id: int, user_id: int, db: Session) -> tuple[Printer, bool]:
+    """Returns (printer, is_owner). Raises 404 if user has no access at all."""
+    printer = (
+        db.query(Printer)
+        .join(Printer.users)
+        .filter(Printer.id == printer_id, User.id == user_id)
+        .first()
+    )
+    if printer:
+        return printer, True
+    printer = (
+        db.query(Printer)
+        .join(PrintKey, PrintKey.printer_id == Printer.id)
+        .join(user_print_key, user_print_key.c.print_key_id == PrintKey.id)
+        .filter(Printer.id == printer_id, user_print_key.c.user_id == user_id)
+        .first()
+    )
+    if printer:
+        return printer, False
+    raise HTTPException(404)
+
+
+def _user_has_active_key_access(printer_id: int, user_id: int, db: Session) -> bool:
+    return (
+        db.query(PrintKey)
+        .join(user_print_key, user_print_key.c.print_key_id == PrintKey.id)
+        .filter(
+            PrintKey.printer_id == printer_id,
+            PrintKey.is_active == True,
+            user_print_key.c.user_id == user_id,
+        )
+        .first()
+    ) is not None
+
 
 def _get_owned_printer(printer_id: int, user_id: int, db: Session) -> Printer:
     printer = (
@@ -351,8 +461,20 @@ def _get_pending_claims(user_id: int, db: Session) -> list[ClaimCode]:
     )
 
 
+def _get_shared_keys(user_id: int, db: Session) -> list[PrintKey]:
+    """Return PrintKey objects the user added to their account (active and inactive)."""
+    return (
+        db.query(PrintKey)
+        .join(user_print_key, user_print_key.c.print_key_id == PrintKey.id)
+        .filter(user_print_key.c.user_id == user_id)
+        .options(joinedload(PrintKey.printer))
+        .order_by(PrintKey.created.desc())
+        .all()
+    )
+
+
 def _user_has_printer(printer: Printer, user_id: int) -> bool:
-    return any(printer_user.id == user_id for printer_user in printer.users)
+    return any(u.id == user_id for u in printer.users)
 
 
 async def _process_upload(file: UploadFile):

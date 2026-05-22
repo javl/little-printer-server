@@ -9,8 +9,12 @@
 </div>
 
 <div style="display:flex;gap:0.75rem;margin-top:1.25rem;flex-wrap:wrap">
+  {% if key_is_active %}
   <a href="/printer/{{ printer.id }}/print" class="btn">Print something</a>
+  {% endif %}
+  {% if is_owner %}
   <a href="/printer/{{ printer.id }}/personality" class="btn btn-secondary">Set personality</a>
+  {% endif %}
 </div>
 
 <h2>Print history</h2>
@@ -48,23 +52,40 @@
 <p style="color:var(--text-muted); font-size:0.9rem">No prints yet.</p>
 {% endif %}
 
+{% if not is_owner %}
+<p style="color:var(--text-muted); font-size:0.9rem">
+  {% if key_is_active %}You have access to this printer via a print key.{% else %}<strong>Your print key for this printer has been disabled.</strong>{% endif %}
+</p>
+{% else %}
 <h2>Print keys</h2>
 {% if printer.print_keys %}
 <ul class="print-key-list">
   {% for key in printer.print_keys %}
-  <li>
-    <code>/printkey/{{ key.secret }}</code>
+  <li style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.4rem 0;border-bottom:1px solid var(--border)">
+    <code style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">/printkey/{{ key.secret }}</code>
     <span style="color:var(--text-muted)">{{ key.label or "unlabelled" }}</span>
+    <span class="status {% if key.is_active %}online{% else %}offline{% endif %}" style="font-size:0.8rem">
+      {% if key.is_active %}Active{% else %}Disabled{% endif %}
+    </span>
+    <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/toggle" style="margin:0">
+      <button type="submit" class="btn btn-small btn-secondary">
+        {% if key.is_active %}Disable{% else %}Enable{% endif %}
+      </button>
+    </form>
+    {% if not key.is_active %}
     <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/delete" style="margin:0">
       <button type="submit" class="btn btn-small btn-danger">Delete</button>
     </form>
+    {% endif %}
   </li>
   {% endfor %}
 </ul>
 {% else %}
 <p style="color:var(--text-muted); font-size:0.9rem">No print keys yet.</p>
 {% endif %}
-<form method="POST" action="/printer/{{ printer.id }}/printkey/add" style="margin-top:0.75rem">
+<form method="POST" action="/printer/{{ printer.id }}/printkey/add" style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+  <input type="text" name="label" placeholder="Label (e.g. Friend Alice)" class="inline-input" style="flex:1;min-width:8rem">
   <button type="submit" class="btn btn-secondary">Add print key</button>
 </form>
+{% endif %}
 {% endblock %}

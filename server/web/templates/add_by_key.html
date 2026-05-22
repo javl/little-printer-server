@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Add printer by print key — Little Printer{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Add a shared printer</h1>
+  <p>Enter a print key to get access to someone else's printer. The key owner can disable your access at any time.</p>
+
+  <form method="POST" action="/printers/add-by-key">
+    <label>Print key
+      <input type="text" name="key_value" required placeholder="16-character key" value="{{ key_value }}" autocomplete="off">
+    </label>
+    <button type="submit" class="btn">Add printer</button>
+    <a href="/printers" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

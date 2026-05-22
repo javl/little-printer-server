@@ -42,11 +42,44 @@
   </div>
   {% endfor %}
 </div>
+{% if shared_keys %}
+<h2>Shared printers</h2>
+<div class="printer-cards">
+  {% for key in shared_keys %}
+  {% set is_online = key.printer.device_address in online %}
+  <div class="printer-card {% if not key.is_active %}printer-card-pending{% endif %}">
+    <div class="printer-card-header">
+      <span class="printer-card-name">{{ key.printer.name or key.printer.device_address }}</span>
+      {% if not key.is_active %}
+      <span class="status offline">Key disabled</span>
+      {% else %}
+      <span class="status {{ 'online' if is_online else 'offline' }}">{{ 'Online' if is_online else 'Offline' }}</span>
+      {% endif %}
+    </div>
+    {% if key.is_active and is_online %}
+    <form method="post" action="/printer/{{ key.printer.id }}/print" enctype="multipart/form-data" class="quick-print-form">
+      <div class="drop-zone">
+        <p class="drop-zone-prompt">Drop image here or</p>
+        <label class="drop-zone-label" for="file-shared-{{ key.id }}">Choose file</label>
+        <input type="file" id="file-shared-{{ key.id }}" name="file" accept="image/*" required>
+        <p class="drop-zone-hint">384 px wide · black &amp; white</p>
+      </div>
+      <button class="btn" type="submit">Send to printer</button>
+    </form>
+    {% elif not key.is_active %}
+    <p class="printer-card-footer">The owner has disabled your print key.</p>
+    {% else %}
+    <p class="printer-card-footer">Power on the printer to send images.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
 {% else %}
 <p style="color:var(--text-secondary)">No printers yet.</p>
 
 <a href="/claim" class="btn">Claim a printer!</a>
-
 
 {% endif %}
 {% endblock %}

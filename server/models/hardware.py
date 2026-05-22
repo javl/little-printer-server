@@ -1,6 +1,5 @@
 import datetime
-import random
-import string
+import secrets
 
 from sqlalchemy import Boolean, String, DateTime, Integer, ForeignKey, Table, Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -13,6 +12,14 @@ printer_user = Table(
     Base.metadata,
     Column("printer_id", ForeignKey("printer.id"), primary_key=True),
     Column("user_id", ForeignKey("user.id"), primary_key=True),
+    Column("created", DateTime, nullable=False, default=datetime.datetime.utcnow),
+)
+
+user_print_key = Table(
+    "user_print_key",
+    Base.metadata,
+    Column("user_id", ForeignKey("user.id", ondelete="CASCADE"), primary_key=True),
+    Column("print_key_id", ForeignKey("print_key.id", ondelete="CASCADE"), primary_key=True),
     Column("created", DateTime, nullable=False, default=datetime.datetime.utcnow),
 )
 
@@ -72,12 +79,14 @@ class PrintKey(Base):
     printer_id: Mapped[int] = mapped_column(Integer, ForeignKey("printer.id"))
     secret: Mapped[str] = mapped_column(String, unique=True)
     label: Mapped[str] = mapped_column(String, default="")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     printer = relationship("Printer", back_populates="print_keys")
+    users = relationship("User", secondary="user_print_key", back_populates="added_print_keys")
 
     @staticmethod
     def generate_secret() -> str:
-        return "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(32))
+        return secrets.token_hex(8)
 
     def __repr__(self) -> str:
         return f"PrintKey {self.secret[:8]}…"

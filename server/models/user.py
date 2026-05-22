@@ -23,6 +23,7 @@ class User(Base):
     print_history_amount: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
 
     printers = relationship("Printer", secondary="printer_user", back_populates="users")
+    added_print_keys = relationship("PrintKey", secondary="user_print_key", back_populates="users")
 
     def generate_api_key(self) -> None:
         self.api_key = "".join(

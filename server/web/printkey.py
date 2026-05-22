@@ -72,4 +72,6 @@ def _get_key(secret: str, db: Session) -> PrintKey:
     key = db.query(PrintKey).filter_by(secret=secret).first()
     if key is None:
         raise HTTPException(404)
+    if not key.is_active:
+        raise HTTPException(403, "This print key has been disabled.")
     return key
