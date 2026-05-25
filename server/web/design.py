@@ -27,15 +27,20 @@ async def design_page(request: Request, db: Session = Depends(get_db)):
 async def design_status(request: Request, db: Session = Depends(get_db)):
     user = get_current_user(request, db)
     if not user:
-        return JSONResponse({"printer": None, "busy": False, "network": "down"})
+        return JSONResponse({"printers": [], "network": "down"})
 
     printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
-    online = next((p for p in printers if registry.device_is_online(p.device_address)), None)
-    printer = online or (printers[0] if printers else None)
+    printer_list = [
+        {
+            "address": p.device_address,
+            "name": p.name or p.device_address,
+            "online": registry.device_is_online(p.device_address),
+        }
+        for p in printers
+    ]
     return JSONResponse({
-        "printer": printer.device_address if printer else None,
-        "busy": False,
-        "network": "up" if online else "down",
+        "printers": printer_list,
+        "network": "up" if any(p["online"] for p in printer_list) else "down",
     })
 
 
@@ -45,6 +50,7 @@ async def design_print_image(
     image: UploadFile = File(...),
     dither: str = Form("false"),
     no_face: str = Form("false"),
+    printer_address: str = Form(""),
     db: Session = Depends(get_db),
 ):
     user = get_current_user(request, db)
@@ -52,7 +58,10 @@ async def design_print_image(
         return JSONResponse({"error": "not authenticated"}, status_code=401)
 
     printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
-    printer = next((p for p in printers if registry.device_is_online(p.device_address)), None) or (printers[0] if printers else None)
+    if printer_address:
+        printer = next((p for p in printers if p.device_address == printer_address), None)
+    else:
+        printer = next((p for p in printers if registry.device_is_online(p.device_address)), None) or (printers[0] if printers else None)
     if not printer:
         return JSONResponse({"error": "no printer"}, status_code=503)
 

@@ -78,6 +78,19 @@
     #btn-print:hover { opacity: 0.9; }
     .toolbar-btn:disabled { opacity: 0.4; cursor: default; }
 
+    #printer-select {
+      padding: 5px 8px;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      max-width: 180px;
+    }
+    #printer-select:focus { outline: none; border-color: rgba(255,255,255,0.8); }
+    #printer-select option { background: #4a90b8; color: #fff; }
+
     /* ── Main layout ── */
     #main {
       display: flex;
@@ -307,6 +320,7 @@
       <input type="checkbox" checked="checked" id="dither-toggle"> <span>Dither</span>
     </label>
     <button class="toolbar-btn" id="btn-save" onclick="saveReceipt()">Save as image</button>
+    <select id="printer-select" title="Select printer"></select>
     <button class="toolbar-btn" id="btn-print" onclick="printReceipt()">Print</button>
   </div>
 </header>
@@ -957,16 +971,33 @@ async function pollStatus() {
     const data = await res.json();
     const dot  = document.getElementById('status-dot');
     const text = document.getElementById('status-text');
+    const sel  = document.getElementById('printer-select');
 
-    if (!data.printer) {
+    const prev = sel.value;
+    sel.innerHTML = '';
+
+    if (!data.printers || data.printers.length === 0) {
       dot.className = 'dot disconnected';
       text.textContent = 'No printer';
-    } else if (data.busy) {
-      dot.className = 'dot busy';
-      text.textContent = 'Printing…';
+      const opt = new Option('No printers', '');
+      opt.disabled = true;
+      sel.appendChild(opt);
     } else {
-      dot.className = 'dot connected';
-      text.textContent = 'Ready';
+      const anyOnline = data.printers.some(p => p.online);
+      dot.className = anyOnline ? 'dot connected' : 'dot disconnected';
+      text.textContent = anyOnline ? 'Ready' : 'Offline';
+
+      data.printers.forEach(p => {
+        const label = p.online ? p.name : p.name + ' (offline)';
+        sel.appendChild(new Option(label, p.address));
+      });
+
+      if (prev && data.printers.some(p => p.address === prev)) {
+        sel.value = prev;
+      } else {
+        const online = data.printers.find(p => p.online);
+        sel.value = online ? online.address : data.printers[0].address;
+      }
     }
   } catch {
     document.getElementById('status-dot').className = 'dot disconnected';
@@ -995,6 +1026,7 @@ async function printReceipt() {
     fd.append('image', blob, 'receipt.png');
     fd.append('dither', state.dither ? 'true' : 'false');
     fd.append('no_face', state.face ? 'false' : 'true');
+    fd.append('printer_address', document.getElementById('printer-select').value);
 
     const res  = await fetch('/design/print-image', { method: 'POST', body: fd });
     const data = await res.json();
