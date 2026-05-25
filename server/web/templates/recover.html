@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Recover account — Little Printer{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Recover account</h1>
+  <p>If your account has an online printer linked directly (not via a print key), a new password will be printed on it.</p>
+  <form method="POST" action="/login/recover">
+    <label>Username
+      <input type="text" name="username" required autofocus>
+    </label>
+    <button class="btn" type="submit">Print new password</button>
+    <p class="form-link"><a href="/login">Back to sign in</a></p>
+  </form>
+</div>
+{% endblock %}
