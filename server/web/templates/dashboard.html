@@ -4,13 +4,13 @@
 <h1>Welcome, {{user.display_name or user.username}}!</h1>
 <p class="page-subtitle">Send an image to one of your printers.</p>
 
-{% if printers or pending_claims %}
+{% if printers or shared_keys or pending_claims %}
 <div class="printer-cards">
   {% for printer in printers %}
   {% set is_online = printer.device_address in online %}
   <div class="printer-card">
     <div class="printer-card-header">
-      <span class="printer-card-name">{{ printer.name or printer.device_address }}</span>
+      <span class="printer-card-name">{{ printer.name or printer.device_address }} <span class="tag owner">Your printer</span></span>
       <span class="status {{ 'online' if is_online else 'offline' }}">{{ 'Online' if is_online else 'Offline' }}</span>
     </div>
     {% if is_online %}
@@ -32,24 +32,11 @@
   </div>
   {% endfor %}
 
-  {% for claim in pending_claims %}
-  <div class="printer-card printer-card-pending">
-    <div class="printer-card-header">
-      <span class="printer-card-name">{{ claim.name or claim.claim_code }}</span>
-      <span class="status pending">Waiting for first connection</span>
-    </div>
-    <p class="printer-card-footer">Claim saved. This printer will appear online after it connects for the first time.</p>
-  </div>
-  {% endfor %}
-</div>
-{% if shared_keys %}
-<h2>Shared printers</h2>
-<div class="printer-cards">
   {% for key in shared_keys %}
   {% set is_online = key.printer.device_address in online %}
   <div class="printer-card {% if not key.is_active %}printer-card-pending{% endif %}">
     <div class="printer-card-header">
-      <span class="printer-card-name">{{ key.printer.name or key.printer.device_address }}</span>
+      <span class="printer-card-name">{{ key.printer.name or key.printer.device_address }} <span class="tag shared">Print key</span></span>
       {% if not key.is_active %}
       <span class="status offline">Key disabled</span>
       {% else %}
@@ -73,8 +60,17 @@
     {% endif %}
   </div>
   {% endfor %}
+
+  {% for claim in pending_claims %}
+  <div class="printer-card printer-card-pending">
+    <div class="printer-card-header">
+      <span class="printer-card-name">{{ claim.name or claim.claim_code }}</span>
+      <span class="status pending">Waiting for first connection</span>
+    </div>
+    <p class="printer-card-footer">Claim saved. This printer will appear online after it connects for the first time.</p>
+  </div>
+  {% endfor %}
 </div>
-{% endif %}
 
 {% else %}
 <p style="color:var(--text-secondary)">No printers yet.</p>

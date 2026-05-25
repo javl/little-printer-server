@@ -3,11 +3,12 @@
 {% block content %}
 <h1>Your printers</h1>
 
-{% if printers %}
+{% if printers or shared_keys %}
 <ul class="printer-list">
   {% for printer in printers %}
   <li class="printer-row">
     <a href="/printer/{{ printer.id }}" class="btn-primary printer-name">{{ printer.name or printer.device_address }}</a>
+    <span class="tag owner">Your printer</span>
     <div class="printer-actions">
       <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form">
         <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Name" class="inline-input">
@@ -17,6 +18,15 @@
         <button type="submit" class="btn btn-small btn-danger">Remove</button>
       </form>
     </div>
+  </li>
+  {% endfor %}
+  {% for key in shared_keys %}
+  <li class="printer-row">
+    <a href="/printer/{{ key.printer.id }}" class="btn-primary printer-name">{{ key.printer.name or key.printer.device_address }}</a>
+    <span class="tag shared">Print key</span>
+    <span class="status {% if key.is_active %}online{% else %}offline{% endif %}">
+      {% if key.is_active %}Key active{% else %}Key disabled{% endif %}
+    </span>
   </li>
   {% endfor %}
 </ul>
@@ -37,22 +47,8 @@
 </ul>
 {% endif %}
 
-{% if not printers and not pending_claims %}
+{% if not printers and not shared_keys and not pending_claims %}
 <p>No printers yet.</p>
-{% endif %}
-
-{% if shared_keys %}
-<h2>Shared printers</h2>
-<ul class="printer-list">
-  {% for key in shared_keys %}
-  <li class="printer-row">
-    <a href="/printer/{{ key.printer.id }}" class="btn-primary printer-name">{{ key.printer.name or key.printer.device_address }}</a>
-    <span class="status {% if key.is_active %}online{% else %}offline{% endif %}">
-      {% if key.is_active %}Key active{% else %}Key disabled{% endif %}
-    </span>
-  </li>
-  {% endfor %}
-</ul>
 {% endif %}
 
 <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem">

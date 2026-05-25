@@ -365,6 +365,24 @@ label input:focus {
   color: #b57614;
 }
 
+/* ── Access labels ── */
+.tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.tag.owner {
+  background: #76b1d3;
+  color: #fff;
+}
+.tag.shared {
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
 /* ── Hero (landing page) ── */
 .hero {
   text-align: center;
