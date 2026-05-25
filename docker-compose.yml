@@ -9,8 +9,7 @@ services:
       DEBUG: "true"
     volumes:
       - server-data:/server
-      - ./server/web/static:/app/server/web/static
-      - ./server/web/templates:/app/server/web/templates
+      - ./server:/app/server
     depends_on:
       - db
 
