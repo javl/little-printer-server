@@ -29,6 +29,9 @@
   <li class="printer-row">
     <span class="printer-name">{{ claim.name or claim.claim_code }}</span>
     <span class="status pending">Pending first connection</span>
+    <div class="printer-actions">
+      <a href="/claim/{{ claim.id }}/delete" class="btn btn-small btn-danger" onclick="return confirm('Remove this pending claim?')">Remove</a>
+    </div>
   </li>
   {% endfor %}
 </ul>
