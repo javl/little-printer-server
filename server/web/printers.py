@@ -375,6 +375,18 @@ async def remove_printer(printer_id: int, request: Request, db: Session = Depend
     return RedirectResponse("/printers", status_code=303)
 
 
+@router.get("/claim/{claim_id}/delete")
+async def delete_claim(claim_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    claim = db.query(ClaimCode).filter_by(id=claim_id, by_id=user.id).first()
+    if claim is None:
+        raise HTTPException(404)
+    db.delete(claim)
+    db.commit()
+    flash(request, "Pending claim removed.")
+    return RedirectResponse("/printers", status_code=303)
+
+
 @router.post("/printer/{printer_id}/message/{message_id}/reprint")
 async def reprint(
     printer_id: int, message_id: int, request: Request, db: Session = Depends(get_db)
