@@ -22,6 +22,7 @@ def _get_db() -> Session:
 
 
 async def accept(websocket: WebSocket) -> None:
+    """Accept a new bridge connection and handle its messages until it disconnects."""
     await websocket.accept(subprotocol="little-printer-v1")
 
     # First message must be bridge_online
@@ -82,6 +83,7 @@ async def accept(websocket: WebSocket) -> None:
 
 
 async def _message_iter(websocket: WebSocket):
+    """Async generator yielding incoming messages until the connection is closed."""
     while True:
         try:
             yield await websocket.receive_text()
@@ -90,6 +92,7 @@ async def _message_iter(websocket: WebSocket):
 
 
 async def _dispatch(bridge: registry.BridgeConn, msg, db: Session) -> None:
+    """Dispatch an incoming message from a bridge to the appropriate handler."""
     if isinstance(msg, decoders.PrinterJoinRequest):
         await _handle_join_request(bridge, msg, db)
 
@@ -125,6 +128,7 @@ async def _handle_join_request(
     msg: decoders.PrinterJoinRequest,
     db: Session,
 ) -> None:
+    """Handle a printer_join_request message by registering the printer and sending any pending claim code."""
     bridge.mark_alive(msg.device_address)
     _phone_home(db, msg.device_address, msg.device_address)
 
@@ -169,6 +173,7 @@ def _phone_home(db: Session, device_address: str, hardware_address: str) -> None
 
 
 def _ensure_bridge(db: Session, bridge_address: str) -> None:
+    """Ensure the bridge is in the database (called on every connection)."""
     if not db.query(Bridge).filter_by(bridge_address=bridge_address).first():
         db.add(Bridge(bridge_address=bridge_address))
         db.commit()
