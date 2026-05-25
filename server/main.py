@@ -11,7 +11,7 @@ from server.models.user import User
 from server.models.hardware import Bridge, Printer, ClaimCode, PrintKey
 from server.models.messages import Message
 from server.protocol import handler, registry
-from server.web import about, auth, printers, api, printkey, design, personality
+from server.web import about, auth, printers, api, printkey, design, personality, publications, api_info
 from server.web import settings as web_settings
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
@@ -39,6 +39,8 @@ def create_app() -> FastAPI:
     app.include_router(api.router)
     app.include_router(printkey.router)
     app.include_router(about.router)
+    app.include_router(publications.router)
+    app.include_router(api_info.router)
 
     @app.websocket("/api/v1/connection")
     async def ws_bridge(websocket: WebSocket):
