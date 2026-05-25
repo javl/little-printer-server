@@ -116,28 +116,30 @@ async def recover_submit(
     new_password = f"{raw[:4]}-{raw[4:8]}-{raw[8:12]}-{raw[12:]}"
 
     image = _make_recovery_image(new_password)
-    image.save("/tmp/recovery_print_debug.png")
+    # image.save("/tmp/recovery_print_debug.png")
     print_id = Message.get_next_print_id(db)
     cmd = encoders.encode_print(print_id, online_printer.device_address, image)
     sent = await registry.send_to_device(online_printer.device_address, cmd)
-
     if not sent:
         flash(request, "Could not reach printer. Please try again.")
         return templates.TemplateResponse(request, "recover.html", status_code=400)
 
+    # If we got here, the print was successfully sent, so update the user's password
+    # but don't log the printing of this message as it contains the generated password
     user.password_hash = generate_password_hash(new_password)
-    buf = io.BytesIO()
-    image.save(buf, format="PNG")
-    msg = Message(
-        pixels=buf.getvalue(),
-        print_id=print_id,
-        sender_name="Account Recovery",
-        target_printer_id=online_printer.id,
-    )
-    db.add(msg)
-    online_printer.last_print_at = datetime.datetime.utcnow()
     db.commit()
-    Message.prune_history(db, online_printer.id, 10)
+    # buf = io.BytesIO()
+    # image.save(buf, format="PNG")
+    # msg = Message(
+    #     pixels=buf.getvalue(),
+    #     print_id=print_id,
+    #     sender_name="Account Recovery",
+    #     target_printer_id=online_printer.id,
+    # )
+    # db.add(msg)
+    # online_printer.last_print_at = datetime.datetime.utcnow()
+    # db.commit()
+    # Message.prune_history(db, online_printer.id, 10)
 
     flash(request, "New password printed to your printer.")
     return templates.TemplateResponse(request, "recover.html")
