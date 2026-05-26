@@ -285,6 +285,101 @@
     }
     .preview-add-btn:hover { background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.8); color: #000; font-weight: 600; }
 
+    /* ── JSON panel ── */
+    #json-panel {
+      width: 300px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      transition: width 0.2s ease;
+      overflow: hidden;
+    }
+    #json-panel.collapsed { width: 32px; }
+
+    #json-panel-header {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+    #json-panel-header .panel-title {
+      flex: 1; font-size: 11px; font-weight: 700;
+      color: var(--text-muted); letter-spacing: 0.06em;
+    }
+    .json-panel-btn {
+      border: none; background: none; cursor: pointer;
+      padding: 2px 6px; border-radius: 3px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .json-panel-btn:hover { background: var(--bg); color: var(--text); }
+
+    #json-panel.collapsed #json-panel-header { display: none; }
+    #json-panel.collapsed #json-textarea-wrap { display: none; }
+
+    #json-collapse-tab {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 8px;
+      cursor: pointer;
+      height: 100%;
+    }
+    #json-panel.collapsed #json-collapse-tab { display: flex; }
+
+    #json-collapse-tab span {
+      writing-mode: vertical-rl;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted); letter-spacing: 0.06em;
+      transform: rotate(180deg);
+    }
+
+    #json-textarea-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    #json-textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      border-radius: 0;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    #json-textarea.error { background: #fff5f5; }
+
+    /* ── URL fetch row ── */
+    .url-fetch-row { display: flex; gap: 6px; }
+    .url-fetch-input {
+      flex: 1; min-height: 0;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 5px 7px; font-size: 12px; min-height: unset;
+      color: var(--text); background: var(--surface);
+    }
+    .url-fetch-input:focus { outline: 2px solid #76b1d3; outline-offset: 1px; border-color: transparent; }
+    .url-fetch-btn {
+      padding: 5px 10px; font-size: 12px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg); cursor: pointer; color: var(--text); white-space: nowrap;
+    }
+    .url-fetch-btn:hover { background: var(--surface); border-color: var(--text-muted); }
+    .url-fetch-btn:disabled { opacity: 0.5; cursor: default; }
+    .url-fetch-err { font-size: 11px; color: var(--danger); min-height: 14px; display: block; }
+
+    #json-token-warning {
+      font-size: 11px; padding: 6px 10px;
+      background: #fffbe6; color: #7a6000;
+      border-bottom: 1px solid #f0e080;
+      line-height: 1.4;
+    }
+
     /* ── Toast ── */
     #toast {
       position: fixed; bottom: 20px; left: 50%;
@@ -348,6 +443,22 @@
       </div>
     </div>
   </div>
+
+  <div id="json-panel">
+    <div id="json-collapse-tab" onclick="toggleJsonPanel()">
+      <button class="json-panel-btn">›</button>
+      <span>JSON</span>
+    </div>
+    <div id="json-panel-header">
+      <span class="panel-title">JSON</span>
+      <button class="json-panel-btn" onclick="copyJson()" title="Copy JSON">⧉ Copy</button>
+      <button class="json-panel-btn" onclick="toggleJsonPanel()" title="Collapse">‹</button>
+    </div>
+    <div id="json-textarea-wrap">
+      <div id="json-token-warning" style="display:none">Use the Copy button above to export JSON with image data included.</div>
+      <textarea id="json-textarea" spellcheck="false" oninput="onJsonInput()"></textarea>
+    </div>
+  </div>
 </div>
 
 <div id="toast" class="hidden"></div>
@@ -370,6 +481,31 @@ const state = {
 
 let dragSrcIdx = null;
 let blockYOffsets = []; // [{y, h}] populated after each renderPreview
+
+// ── Image token registry ───────────────────────────────────────────────────
+
+const imageRegistry = new Map(); // token → { src, imageEl }
+const srcToToken    = new Map(); // data URL → token
+let   imgTokenCounter = 0;
+
+function checkImageTaint(img) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 1; c.height = 1;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, 1, 1);
+    ctx.getImageData(0, 0, 1, 1);
+    return false;
+  } catch (_) { return true; }
+}
+
+function registerImage(src, imageEl) {
+  if (srcToToken.has(src)) return srcToToken.get(src);
+  const token = '@img' + (++imgTokenCounter);
+  imageRegistry.set(token, { src, imageEl });
+  srcToToken.set(src, token);
+  return token;
+}
 
 function showBlockHighlight(idx) {
   const off = blockYOffsets[idx];
@@ -656,6 +792,61 @@ function buildImageBody(body, block) {
   };
 
   body.appendChild(zone);
+
+  // URL fetch row
+  const urlRow = document.createElement('div');
+  urlRow.className = 'url-fetch-row';
+
+  const urlInput = document.createElement('input');
+  urlInput.type = 'text';
+  urlInput.placeholder = 'https://example.com/image.jpg';
+  urlInput.className = 'url-fetch-input';
+
+  const urlBtn = document.createElement('button');
+  urlBtn.textContent = 'Load URL';
+  urlBtn.className = 'url-fetch-btn';
+
+  const urlErr = document.createElement('span');
+  urlErr.className = 'url-fetch-err';
+
+  async function fetchImageUrl() {
+    const url = urlInput.value.trim();
+    if (!url) return;
+    urlBtn.disabled = true;
+    urlBtn.textContent = 'Loading…';
+    urlErr.textContent = '';
+    try {
+      const fd = new FormData();
+      fd.append('url', url);
+      const res = await fetch('/design/fetch-image', { method: 'POST', body: fd });
+      const json = await res.json();
+      if (!res.ok) { urlErr.textContent = json.error || 'Failed'; return; }
+      const img = new Image();
+      img.onload = () => {
+        const scaledSrc = scaleImageToReceiptWidth(img);
+        const scaledImg = new Image();
+        scaledImg.onload = () => {
+          registerImage(scaledSrc, scaledImg);
+          patchBlock(block.id, { imageSrc: scaledSrc, imageEl: scaledImg, tainted: false });
+          refreshUI();
+        };
+        scaledImg.src = scaledSrc;
+      };
+      img.src = json.data;
+    } catch (e) {
+      urlErr.textContent = 'Network error';
+    } finally {
+      urlBtn.disabled = false;
+      urlBtn.textContent = 'Load URL';
+    }
+  }
+
+  urlBtn.onclick = fetchImageUrl;
+  urlInput.onkeydown = e => { if (e.key === 'Enter') fetchImageUrl(); };
+
+  urlRow.append(urlInput, urlBtn);
+  body.appendChild(urlRow);
+  body.appendChild(urlErr);
 }
 
 function buildBorderBody(body, block) {
@@ -686,13 +877,26 @@ function buildBorderBody(body, block) {
   body.appendChild(row);
 }
 
+function scaleImageToReceiptWidth(img) {
+  const h = Math.round(img.naturalHeight * PRINT_WIDTH / img.naturalWidth);
+  const c = document.createElement('canvas');
+  c.width = PRINT_WIDTH;
+  c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, PRINT_WIDTH, h);
+  return c.toDataURL('image/png');
+}
+
 function loadImageFile(blockId, file) {
   const reader = new FileReader();
   reader.onload = e => {
-    const src = e.target.result;
     const img = new Image();
-    img.onload = () => { patchBlock(blockId, { imageSrc: src, imageEl: img }); refreshUI(); };
-    img.src = src;
+    img.onload = () => {
+      const scaledSrc = scaleImageToReceiptWidth(img);
+      const scaledImg = new Image();
+      scaledImg.onload = () => { registerImage(scaledSrc, scaledImg); patchBlock(blockId, { imageSrc: scaledSrc, imageEl: scaledImg, tainted: false }); refreshUI(); };
+      scaledImg.src = scaledSrc;
+    };
+    img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
@@ -831,38 +1035,20 @@ function applyDither(imageData) {
   }
 }
 
-function renderPreview() {
-  const canvas = document.getElementById('preview');
+function drawBlocksOnCanvas(canvas, blocks, dither) {
   const ctx = canvas.getContext('2d');
-
-  const heights = state.blocks.map(b => blockHeight(ctx, b));
+  const heights = blocks.map(b => blockHeight(ctx, b));
   const totalH = heights.reduce((a, b) => a + b, 0);
 
-  // build y-offset table for hover highlight
-  blockYOffsets = [];
-  let cy = 0;
-  heights.forEach(h => { blockYOffsets.push({ y: cy, h }); cy += h; });
-
-  if (totalH === 0) {
-    canvas.height = 200;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, PRINT_WIDTH, 200);
-    ctx.fillStyle = '#ccc';
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Add blocks to see a preview', PRINT_WIDTH / 2, 100);
-    return;
-  }
-
-  canvas.height = totalH;
+  canvas.height = Math.max(totalH, 1);
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, PRINT_WIDTH, totalH);
+  ctx.fillRect(0, 0, PRINT_WIDTH, canvas.height);
 
+  // Pass 1: text, borders, non-tainted images — all getImageData calls happen here
   let y = 0;
-  state.blocks.forEach((block, i) => {
+  blocks.forEach((block, i) => {
     const h = heights[i];
-    if (h <= 0) return;
+    if (h <= 0) { y += h; return; }
 
     if (block.type === 'text' && block.text.trim()) {
       const bw = block.bold ? 'bold ' : '';
@@ -878,24 +1064,20 @@ function renderPreview() {
       if (layout === 'single') {
         ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
         ctx.fillText(block.text, x, y + PAD);
-
       } else if (layout === 'char') {
         ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
         const lines = wrapTextByChar(ctx, block.text, maxW);
         const lineH = block.fontSize * 1.25;
         lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
-
       } else if (layout === 'word') {
         ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
         const lines = wrapText(ctx, block.text, maxW);
         const lineH = block.fontSize * 1.25;
         lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
-
       } else if (layout === 'fill') {
         const fs = getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW);
         ctx.font = `${bw}${fs}px ${block.fontFamily}`;
         ctx.fillText(block.text, x, y + PAD);
-
       } else if (layout === 'fill-word') {
         const words = block.text.trim().split(/\s+/);
         let lineY = y + PAD;
@@ -913,16 +1095,17 @@ function renderPreview() {
       ctx.putImageData(td, 0, y);
     }
 
-    if (block.type === 'image' && block.imageEl) {
+    if (block.type === 'image' && block.imageEl && !block.tainted) {
       ctx.drawImage(block.imageEl, 0, y, PRINT_WIDTH, h);
-
-      const id = ctx.getImageData(0, y, PRINT_WIDTH, h);
-      state.dither ? applyDither(id) : applyThreshold(id);
-      ctx.putImageData(id, 0, y);
+      try {
+        const id = ctx.getImageData(0, y, PRINT_WIDTH, h);
+        dither ? applyDither(id) : applyThreshold(id);
+        ctx.putImageData(id, 0, y);
+      } catch (_) {}
     }
 
     if (block.type === 'border') {
-      const cy = y + h / 2;
+      const bcy = y + h / 2;
       const t = block.thickness;
       const lineLen = PRINT_WIDTH - PAD * 2;
 
@@ -949,8 +1132,8 @@ function renderPreview() {
       }
 
       ctx.beginPath();
-      ctx.moveTo(PAD, cy);
-      ctx.lineTo(PRINT_WIDTH - PAD, cy);
+      ctx.moveTo(PAD, bcy);
+      ctx.lineTo(PRINT_WIDTH - PAD, bcy);
       ctx.stroke();
       ctx.restore();
 
@@ -961,6 +1144,64 @@ function renderPreview() {
 
     y += h;
   });
+
+  // Pass 2: tainted images drawn greyscale — may taint canvas, no getImageData after this
+  y = 0;
+  blocks.forEach((block, i) => {
+    const h = heights[i];
+    if (block.type === 'image' && block.tainted && block.imageEl) {
+      ctx.filter = 'grayscale(1)';
+      ctx.drawImage(block.imageEl, 0, y, PRINT_WIDTH, h);
+      ctx.filter = 'none';
+      const msg = 'Source disallows embedding — won\'t be printed';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(msg).width;
+      const mx = PRINT_WIDTH / 2, my = y + h / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(mx - tw / 2 - 8, my - 10, tw + 16, 20);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(msg, mx, my);
+    }
+    y += h;
+  });
+}
+
+function makeCleanCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = PRINT_WIDTH;
+  const cleanBlocks = state.blocks.filter(b => !(b.type === 'image' && b.tainted));
+  drawBlocksOnCanvas(canvas, cleanBlocks, state.dither);
+  return canvas;
+}
+
+function renderPreview() {
+  const canvas = document.getElementById('preview');
+  const ctx = canvas.getContext('2d');
+
+  const heights = state.blocks.map(b => blockHeight(ctx, b));
+  const totalH = heights.reduce((a, b) => a + b, 0);
+
+  blockYOffsets = [];
+  let cy = 0;
+  heights.forEach(h => { blockYOffsets.push({ y: cy, h }); cy += h; });
+
+  if (totalH === 0) {
+    canvas.height = 200;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, PRINT_WIDTH, 200);
+    ctx.fillStyle = '#ccc';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Add blocks to see a preview', PRINT_WIDTH / 2, 100);
+    updateJsonPanel();
+    return;
+  }
+
+  drawBlocksOnCanvas(canvas, state.blocks, state.dither);
+  updateJsonPanel();
 }
 
 // ── Status polling ─────────────────────────────────────────────────────────
@@ -1008,9 +1249,7 @@ async function pollStatus() {
 // ── Print / Save ───────────────────────────────────────────────────────────
 
 function getCanvasBlob() {
-  return new Promise(resolve =>
-    document.getElementById('preview').toBlob(resolve, 'image/png')
-  );
+  return new Promise(resolve => makeCleanCanvas().toBlob(resolve, 'image/png'));
 }
 
 async function printReceipt() {
@@ -1045,7 +1284,7 @@ function saveReceipt() {
   if (state.blocks.length === 0) { showToast('Add some blocks first', 'error'); return; }
   const a = document.createElement('a');
   a.download = 'receipt.png';
-  a.href = document.getElementById('preview').toDataURL('image/png');
+  a.href = makeCleanCanvas().toDataURL('image/png');
   a.click();
   showToast('Saved!', 'success');
 }
@@ -1059,6 +1298,126 @@ function showToast(msg, type = '') {
   el.className = type;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = 'hidden'; }, 3000);
+}
+
+// ── JSON panel ────────────────────────────────────────────────────────────
+
+function blocksToJson() {
+  return state.blocks.map(b => {
+    const { id, imageEl, tainted, ...rest } = b;
+    if (rest.type === 'image' && rest.imageSrc?.startsWith('data:')) {
+      return { ...rest, imageSrc: srcToToken.get(rest.imageSrc) ?? rest.imageSrc };
+    }
+    return rest;
+  });
+}
+
+function updateJsonPanel(force = false) {
+  const ta = document.getElementById('json-textarea');
+  if (!force && document.activeElement === ta) return;
+  const json = blocksToJson();
+  ta.value = JSON.stringify(json, null, 2);
+  ta.classList.remove('error');
+  const hasTokens = json.some(b => b.type === 'image' && b.imageSrc?.startsWith('@'));
+  document.getElementById('json-token-warning').style.display = hasTokens ? '' : 'none';
+}
+
+function toggleJsonPanel() {
+  document.getElementById('json-panel').classList.toggle('collapsed');
+}
+
+function copyJson() {
+  const data = state.blocks.map(b => { const { id, imageEl, tainted, ...rest } = b; return rest; });
+  const json = JSON.stringify(data, null, 2);
+  navigator.clipboard.writeText(json).then(
+    () => showToast('JSON copied', 'success'),
+    () => showToast('Copy failed', 'error')
+  );
+}
+
+async function loadImageSrc(src) {
+  if (src.startsWith('@')) {
+    const entry = imageRegistry.get(src);
+    return entry ? entry.imageEl : null;
+  }
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function fetchImageViaProxy(url) {
+  try {
+    const fd = new FormData();
+    fd.append('url', url);
+    const res = await fetch('/design/fetch-image', { method: 'POST', body: fd });
+    const json = await res.json();
+    return res.ok ? json.data : null;
+  } catch (_) { return null; }
+}
+
+async function applyJsonToState(raw) {
+  let blocks;
+  try { blocks = JSON.parse(raw); } catch { return false; }
+  if (!Array.isArray(blocks)) return false;
+
+  const loaded = await Promise.all(blocks.map(async b => {
+    const block = { ...b, id: state.nextId++ };
+    if (block.type === 'image' && block.imageSrc) {
+      if (block.imageSrc.startsWith('@')) {
+        const entry = imageRegistry.get(block.imageSrc);
+        if (entry) {
+          block.imageSrc = entry.src;
+          block.imageEl = entry.imageEl;
+          block.tainted = entry.imageEl ? checkImageTaint(entry.imageEl) : false;
+        } else { block.imageEl = null; block.tainted = false; }
+      } else if (block.imageSrc.startsWith('http://') || block.imageSrc.startsWith('https://')) {
+        const dataUrl = await fetchImageViaProxy(block.imageSrc);
+        if (dataUrl) {
+          const img = await loadImageSrc(dataUrl);
+          if (img) {
+            const scaledSrc = scaleImageToReceiptWidth(img);
+            block.imageSrc = scaledSrc;
+            block.imageEl = await loadImageSrc(scaledSrc);
+            block.tainted = false;
+            if (block.imageEl) registerImage(scaledSrc, block.imageEl);
+          } else { block.imageEl = null; block.tainted = false; }
+        } else {
+          block.imageEl = await loadImageSrc(block.imageSrc);
+          block.tainted = block.imageEl ? checkImageTaint(block.imageEl) : false;
+        }
+      } else {
+        const img = await loadImageSrc(block.imageSrc);
+        if (img) {
+          const scaledSrc = scaleImageToReceiptWidth(img);
+          block.imageSrc = scaledSrc;
+          block.imageEl = await loadImageSrc(scaledSrc);
+          block.tainted = false;
+          if (block.imageEl) registerImage(scaledSrc, block.imageEl);
+        } else { block.imageEl = null; block.tainted = false; }
+      }
+    } else {
+      block.imageEl = null;
+    }
+    return block;
+  }));
+
+  state.blocks = loaded;
+  refreshUI();
+  return true;
+}
+
+let jsonDebounceTimer;
+function onJsonInput() {
+  const ta = document.getElementById('json-textarea');
+  clearTimeout(jsonDebounceTimer);
+  jsonDebounceTimer = setTimeout(async () => {
+    const ok = await applyJsonToState(ta.value);
+    ta.classList.toggle('error', !ok);
+    if (ok) updateJsonPanel(true);
+  }, 500);
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────

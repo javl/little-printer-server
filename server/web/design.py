@@ -1,6 +1,12 @@
 """Design tool routes."""
+import asyncio
+import base64
 import io
+import ipaddress
+import socket
+from urllib.parse import urlparse
 
+import httpx
 from fastapi import APIRouter, Request, Depends, UploadFile, File, Form
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
@@ -15,6 +21,22 @@ from server.web.deps import templates, require_user, get_current_user
 import datetime
 
 router = APIRouter(prefix="/design")
+
+BLOCKED_SVG = {"image/svg+xml", "image/svg"}
+
+
+def _resolve_host_safe(hostname: str) -> bool:
+    """Return True only if hostname resolves exclusively to public IPs."""
+    try:
+        results = socket.getaddrinfo(hostname, None)
+    except socket.gaierror:
+        return False
+    for result in results:
+        ip = ipaddress.ip_address(result[4][0])
+        if (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+            return False
+    return True
 
 
 @router.get("", response_class=HTMLResponse)
@@ -42,6 +64,46 @@ async def design_status(request: Request, db: Session = Depends(get_db)):
         "printers": printer_list,
         "network": "up" if any(p["online"] for p in printer_list) else "down",
     })
+
+
+@router.post("/fetch-image")
+async def design_fetch_image(request: Request, url: str = Form(...), db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "not authenticated"}, status_code=401)
+
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        return JSONResponse({"error": "invalid URL"}, status_code=400)
+
+    safe = await asyncio.to_thread(_resolve_host_safe, parsed.hostname or "")
+    if not safe:
+        return JSONResponse({"error": "URL not allowed"}, status_code=400)
+
+    MAX = 10 * 1024 * 1024
+    try:
+        async with httpx.AsyncClient(follow_redirects=False, timeout=10.0) as client:
+            async with client.stream("GET", url, headers={"User-Agent": "Mozilla/5.0"}) as resp:
+                if resp.status_code >= 400:
+                    return JSONResponse({"error": f"remote returned {resp.status_code}"}, status_code=502)
+                ct = resp.headers.get("content-type", "")
+                mime = ct.split(";")[0].strip().lower()
+                if not mime.startswith("image/"):
+                    return JSONResponse({"error": "URL is not an image"}, status_code=422)
+                if mime in BLOCKED_SVG:
+                    return JSONResponse({"error": "SVG images not supported"}, status_code=422)
+                chunks = []
+                total = 0
+                async for chunk in resp.aiter_bytes(65536):
+                    total += len(chunk)
+                    if total > MAX:
+                        return JSONResponse({"error": "image too large (max 10 MB)"}, status_code=413)
+                    chunks.append(chunk)
+    except Exception as e:
+        return JSONResponse({"error": f"fetch failed: {e}"}, status_code=502)
+
+    data = base64.b64encode(b"".join(chunks)).decode()
+    return JSONResponse({"data": f"data:{mime};base64,{data}"})
 
 
 @router.post("/print-image")
