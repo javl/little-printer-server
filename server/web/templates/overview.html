@@ -11,8 +11,8 @@
     <span class="tag owner">Your printer</span>
     <div class="printer-actions">
       <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form">
-        <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Name" class="inline-input">
-        <button type="submit" class="btn btn-small btn-secondary">Rename</button>
+        <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Name" class="inline-input" oninput="this.nextElementSibling.disabled = !this.value.trim()">
+        <button type="submit" class="btn btn-small btn-secondary" {% if not printer.name %}disabled{% endif %}>Rename</button>
       </form>
       <form method="post" action="/printer/{{ printer.id }}/remove" class="inline-form" onsubmit="return confirm('Remove this printer?')">
         <button type="submit" class="btn btn-small btn-danger">Remove</button>
