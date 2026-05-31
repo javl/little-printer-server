@@ -1252,6 +1252,17 @@ function getCanvasBlob() {
   return new Promise(resolve => makeCleanCanvas().toBlob(resolve, 'image/png'));
 }
 
+function _blocksForBackend(blocks) {
+  return blocks
+    .filter(b => !(b.type === 'image' && b.tainted))
+    .map(b => {
+      if (b.type === 'text')   return { type: 'text', text: b.text, fontFamily: b.fontFamily, fontSize: b.fontSize, bold: b.bold, align: b.align, layout: b.layout };
+      if (b.type === 'image')  return { type: 'image', imageSrc: b.imageSrc };
+      if (b.type === 'border') return { type: 'border', thickness: b.thickness, stroke: b.stroke };
+      return b;
+    });
+}
+
 async function printReceipt() {
   if (state.blocks.length === 0) { showToast('Add some blocks first', 'error'); return; }
 
@@ -1260,14 +1271,13 @@ async function printReceipt() {
   printBtn.textContent = 'Printing…';
 
   try {
-    const blob = await getCanvasBlob();
     const fd = new FormData();
-    fd.append('image', blob, 'receipt.png');
+    fd.append('blocks', JSON.stringify(_blocksForBackend(state.blocks)));
     fd.append('dither', state.dither ? 'true' : 'false');
     fd.append('no_face', state.face ? 'false' : 'true');
     fd.append('printer_address', document.getElementById('printer-select').value);
 
-    const res  = await fetch('/design/print-image', { method: 'POST', body: fd });
+    const res  = await fetch('/design/print-json', { method: 'POST', body: fd });
     const data = await res.json();
 
     if (!res.ok) showToast(data.error || 'Print failed', 'error');

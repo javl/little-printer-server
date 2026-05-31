@@ -82,6 +82,8 @@ Returns `{"status": "sent"}` or `{"status": "failed-offline"}` (HTTP 504).
 
 ## External API
 
+### Print via user API key
+
 Requires authentication via `?api_key=<key>` (find your key on the overview page).
 
 ```bash
@@ -90,6 +92,50 @@ curl -X POST "http://localhost:8000/api/v1/printer/<id>/print?api_key=<key>" \
   -H "Content-Type: application/json" \
   -d '{"image_b64": "<base64 PNG>", "sender_name": "my script"}'
 ```
+
+### Print via print keys
+
+No user login required — authenticate with one or more print key secrets. Print keys
+are created per-printer from the printer detail page.
+
+```bash
+# Print an image file to one or more printers
+curl -X POST http://localhost:8000/api/v1/print \
+  -F "print_keys=<secret1>" \
+  -F "print_keys=<secret2>" \
+  -F "username=my-script" \
+  -F "image=@image.png"
+
+# Print a design-tool JSON block array
+curl -X POST http://localhost:8000/api/v1/print \
+  -F "print_keys=<secret>" \
+  -F "username=my-script" \
+  -F 'design_json=[{"type":"text","text":"Hello","fontFamily":"sans-serif","fontSize":32,"bold":false,"align":"left","layout":"word"}]'
+```
+
+**Form fields:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `print_keys` | yes (repeat for multiple) | PrintKey secret(s) |
+| `username` | yes | Stored as sender name on the print job |
+| `image` | one of | PNG/JPEG file to print |
+| `design_json` | one of | JSON array of design-tool blocks |
+
+**Response:**
+```json
+{
+  "results": [
+    {"print_key": "abc123", "printer": "AABBCC112233", "status": "sent", "print_id": 42}
+  ]
+}
+```
+
+`status` is `"sent"` or `"failed"` (offline printer). Multiple keys pointing to the
+same printer are deduplicated — the printer receives one print job.
+
+**Font note:** Design JSON rendering uses Liberation fonts if available
+(`apt-get install fonts-liberation`). Falls back to a bitmap font if not installed.
 
 ## CLI reference
 

@@ -3,6 +3,7 @@ import asyncio
 import base64
 import io
 import ipaddress
+import json
 import socket
 from urllib.parse import urlparse
 
@@ -12,7 +13,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from server.db import get_db
-from server.coding import image_encoding, encoders
+from server.coding import design_renderer, image_encoding, encoders
 from server.models.hardware import Printer
 from server.models.messages import Message
 from server.models.user import User
@@ -132,6 +133,62 @@ async def design_print_image(
         pixels_image = image_encoding.png_pipeline(image_data)
     except Exception as e:
         return JSONResponse({"error": f"image error: {e}"}, status_code=400)
+
+    print_id = Message.get_next_print_id(db)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=no_face != "true")
+    sent = await registry.send_to_device(printer.device_address, cmd)
+    if not sent:
+        return JSONResponse({"error": "could not reach printer"}, status_code=503)
+
+    buf = io.BytesIO()
+    pixels_image.save(buf, format="PNG")
+    msg = Message(
+        pixels=buf.getvalue(),
+        print_id=print_id,
+        sender_name=user.username,
+        target_printer_id=printer.id,
+    )
+    db.add(msg)
+    printer.last_print_at = datetime.datetime.utcnow()
+    db.commit()
+    Message.prune_history(db, printer.id, user.print_history_amount)
+
+    return JSONResponse({"status": "ok", "print_id": print_id})
+
+
+@router.post("/print-json")
+async def design_print_json(
+    request: Request,
+    blocks: str = Form(...),
+    dither: str = Form("false"),
+    no_face: str = Form("false"),
+    printer_address: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "not authenticated"}, status_code=401)
+
+    printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
+    if printer_address:
+        printer = next((p for p in printers if p.device_address == printer_address), None)
+    else:
+        printer = next((p for p in printers if registry.device_is_online(p.device_address)), None) or (printers[0] if printers else None)
+    if not printer:
+        return JSONResponse({"error": "no printer"}, status_code=503)
+
+    try:
+        block_list = json.loads(blocks)
+        if not isinstance(block_list, list):
+            raise ValueError("Expected a JSON array")
+    except Exception as exc:
+        return JSONResponse({"error": f"invalid blocks: {exc}"}, status_code=400)
+
+    try:
+        rgba = design_renderer.render_blocks(block_list)
+        pixels_image = image_encoding.png_pipeline(rgba)
+    except Exception as exc:
+        return JSONResponse({"error": f"render error: {exc}"}, status_code=400)
 
     print_id = Message.get_next_print_id(db)
     cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=no_face != "true")
