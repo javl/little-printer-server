@@ -92,6 +92,15 @@
           </svg>
           Settings
         </a>
+        <a href="/esp-bridge" class="sidebar-link{% if path.startswith('/esp-bridge') %} active{% endif %}">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="10" rx="2"/>
+            <path d="M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+            <path d="M8 12h1m6 0h1"/>
+          </svg>
+          ESP Bridge
+        </a>
         <a href="/about" class="sidebar-link{% if path.startswith('/about') %} active{% endif %}">
           <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 1L3 5v6c0 5.55 4.05 10.74 9 12 4.95-1.26 9-6.45 9-12V5l-9-4z"/>
