@@ -88,6 +88,7 @@ async def all_printers_page(request: Request, db: Session = Depends(get_db)):
     online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
     return templates.TemplateResponse(request, "all_printers.html", {
         "user": user,
+        "num_users": len(db.query(User).all()),
         "printers": printers,
         "online": online,
     })

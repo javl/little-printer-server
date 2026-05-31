@@ -4,6 +4,24 @@
 <h1>[admin] All printers</h1>
 <p class="page-subtitle">Every printer row currently stored in the database.</p>
 
+<h2>Stats</h2>
+<table class="message-table stats-table">
+  <tbody>
+    <tr>
+      <th>Total users</th>
+      <td>{{ num_users }}</td>
+    </tr>
+    <tr>
+      <th>Total printers</th>
+      <td>{{ printers | length }}</td>
+    </tr>
+    <tr>
+      <th>Online printers</th>
+      <td>{{ online | length }}</td>
+    </tr>
+  </tbody>
+</table>
+
 {% if printers %}
 <table class="message-table printer-db-table">
   <thead>

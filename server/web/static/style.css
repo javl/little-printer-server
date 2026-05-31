@@ -657,6 +657,13 @@ code {
   word-break: break-all;
 }
 
+/* ── Stats ── */
+.stats-table {
+  width: 400px;
+  border-collapse: collapse;
+}
+
+
 /* ── Print keys list ── */
 .print-key-list {
   list-style: none;
