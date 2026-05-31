@@ -21,6 +21,8 @@ from server.protocol import registry
 from server.web.deps import templates, require_user, get_current_user
 import datetime
 
+from server.web.printers import _get_owned_printers
+
 router = APIRouter(prefix="/design")
 
 BLOCKED_SVG = {"image/svg+xml", "image/svg"}
@@ -52,7 +54,8 @@ async def design_status(request: Request, db: Session = Depends(get_db)):
     if not user:
         return JSONResponse({"printers": [], "network": "down"})
 
-    printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
+    printers = _get_owned_printers(user.id, db)
+
     printer_list = [
         {
             "address": p.device_address,
