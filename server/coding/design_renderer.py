@@ -5,6 +5,7 @@ same constants and layout rules as the JS canvas renderer in design_tool.html.
 Pass the result to image_encoding.png_pipeline() to get a 1-bit printable image.
 """
 import base64
+import datetime
 import io
 import logging
 import math
@@ -202,8 +203,26 @@ def _decode_data_url(src: str) -> Image.Image | None:
         return None
 
 
-def render_blocks(blocks: list[dict]) -> Image.Image:
+def substitute_vars(blocks: list[dict], username: str = "", printername: str = "") -> list[dict]:
+    """Replace {username}, {printername}, {time} placeholders in text blocks."""
+    now = datetime.datetime.now().strftime("%H:%M")
+    result = []
+    for block in blocks:
+        b = dict(block)
+        if b.get("type") == "text" and "text" in b:
+            b["text"] = (
+                b["text"]
+                .replace("{username}", username)
+                .replace("{printername}", printername)
+                .replace("{time}", now)
+            )
+        result.append(b)
+    return result
+
+
+def render_blocks(blocks: list[dict], username: str = "", printername: str = "") -> Image.Image:
     """Render design-tool JSON blocks to a 384 px-wide RGBA PIL Image."""
+    blocks = substitute_vars(blocks, username=username, printername=printername)
     prepared: list[dict] = []
     for block in blocks:
         b = dict(block)

@@ -1,9 +1,6 @@
 """Printer management routes: overview, claim, print."""
 import logging
 import datetime
-import pathlib
-
-_WELCOME_IMAGE_PATH = pathlib.Path(__file__).parent / "static" / "claim_successful.png"
 
 from fastapi import APIRouter, Request, Form, Depends, UploadFile, File, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse
@@ -15,9 +12,34 @@ from server.models.hardware import Printer, ClaimCode, PrintKey, user_print_key
 from server.models.messages import Message
 from server.protocol import registry
 from server.models.user import User
+from server.coding import design_renderer
 from server.web.deps import templates, get_current_user, require_admin, require_user, flash
 
 logger = logging.getLogger(__name__)
+
+_WELCOME_BLOCKS = [
+    {
+        "type": "border",
+        "thickness": 2,
+        "stroke": "dashed",
+    },
+    {
+        "type": "text",
+        "text": "Successfully claimed printer \"{printername}\"\n\nHappy printing!\n~ Jasper ",
+        "fontFamily": "sans-serif",
+        "fontSize": 23,
+        "bold": False,
+        "align": "center",
+        "layout": "word",
+    },
+    {
+        "type": "border",
+        "thickness": 2,
+        "stroke": "dashed",
+    },
+]
+
+
 router = APIRouter()
 
 
@@ -180,9 +202,9 @@ async def claim_submit(
 
     if print_welcome and printer is not None:
         try:
-            welcome_data = _WELCOME_IMAGE_PATH.read_bytes()
-            welcome_image = image_encoding.png_pipeline(welcome_data)
             import io as _io
+            rgba = design_renderer.render_blocks(_WELCOME_BLOCKS, username=user.username, printername=printer_name)
+            welcome_image = image_encoding.png_pipeline(rgba)
             buf = _io.BytesIO()
             welcome_image.save(buf, format="PNG")
             print_id = Message.get_next_print_id(db)

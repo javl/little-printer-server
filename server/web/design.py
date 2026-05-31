@@ -185,7 +185,7 @@ async def design_print_json(
         return JSONResponse({"error": f"invalid blocks: {exc}"}, status_code=400)
 
     try:
-        rgba = design_renderer.render_blocks(block_list)
+        rgba = design_renderer.render_blocks(block_list, username=user.username, printername=printer.name or "")
         pixels_image = image_encoding.png_pipeline(rgba)
     except Exception as exc:
         return JSONResponse({"error": f"render error: {exc}"}, status_code=400)

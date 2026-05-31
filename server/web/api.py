@@ -122,7 +122,7 @@ async def api_print_by_keys(
         except Exception as exc:
             raise HTTPException(400, f"Invalid design_json: {exc}")
         try:
-            rgba = design_renderer.render_blocks(blocks)
+            rgba = design_renderer.render_blocks(blocks, username=username)
             pixels_image = image_encoding.png_pipeline(rgba)
         except Exception as exc:
             raise HTTPException(400, f"Render failed: {exc}")
