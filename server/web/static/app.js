@@ -1,3 +1,14 @@
+// Dark mode toggle
+(function() {
+  var btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', function() {
+    var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+  });
+})();
+
 // Mobile sidebar toggle
 (function() {
   var btn = document.getElementById('nav-hamburger');
