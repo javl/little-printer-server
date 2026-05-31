@@ -7,8 +7,10 @@
 <ul class="printer-list">
   {% for printer in printers %}
   <li class="printer-row">
-    <a href="/printer/{{ printer.id }}" class="btn-primary printer-name">{{ printer.name or printer.device_address }}</a>
-    <span class="tag owner">Your printer</span>
+    <div class="printer-name-container">
+      <a class="btn btn-primary printer-name" href="/printer/{{ printer.id }}">{{ printer.name or printer.device_address }}</a>
+    </div>
+    {# <span class="tag owner">Your printer</span> #}
     <div class="printer-actions">
       <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form">
         <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Name" class="inline-input" oninput="this.nextElementSibling.disabled = !this.value.trim()">
@@ -20,6 +22,10 @@
     </div>
   </li>
   {% endfor %}
+</ul>
+<h1>Linked printers' print keys</h1>
+{{ shared_keys|length }} printer{{ shared_keys|length != 1 and 's' or '' }} shared with you.
+<ul class="printer-list">
   {% for key in shared_keys %}
   <li class="printer-row">
     <a href="/printer/{{ key.printer.id }}" class="btn-primary printer-name">{{ key.printer.name or key.printer.device_address }}</a>
