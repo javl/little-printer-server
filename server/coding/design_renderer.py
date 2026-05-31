@@ -204,7 +204,7 @@ def _decode_data_url(src: str) -> Image.Image | None:
 
 
 def substitute_vars(blocks: list[dict], username: str = "", printername: str = "") -> list[dict]:
-    """Replace {username}, {printername}, {time} placeholders in text blocks."""
+    """Replace {user}, {printername}, {time} placeholders in text blocks."""
     now = datetime.datetime.now().strftime("%H:%M")
     result = []
     for block in blocks:
@@ -212,7 +212,7 @@ def substitute_vars(blocks: list[dict], username: str = "", printername: str = "
         if b.get("type") == "text" and "text" in b:
             b["text"] = (
                 b["text"]
-                .replace("{username}", username)
+                .replace("{user}", username)
                 .replace("{printername}", printername)
                 .replace("{time}", now)
             )

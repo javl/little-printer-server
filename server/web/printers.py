@@ -203,7 +203,7 @@ async def claim_submit(
     if print_welcome and printer is not None:
         try:
             import io as _io
-            rgba = design_renderer.render_blocks(_WELCOME_BLOCKS, username=user.username, printername=printer_name)
+            rgba = design_renderer.render_blocks(_WELCOME_BLOCKS, username=user.display_name or "", printername=printer_name)
             welcome_image = image_encoding.png_pipeline(rgba)
             buf = _io.BytesIO()
             welcome_image.save(buf, format="PNG")
