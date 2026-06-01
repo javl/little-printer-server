@@ -73,6 +73,7 @@ async def api_print(
     )
     db.add(msg)
     printer.last_print_at = datetime.datetime.utcnow()
+    printer.times_used += 1
     db.commit()
     Message.prune_history(db, printer.id, user.print_history_amount)
 
@@ -157,6 +158,7 @@ async def api_print_by_keys(
         )
         db.add(msg)
         printer.last_print_at = datetime.datetime.utcnow()
+        printer.times_used += 1
         db.commit()
         keep = max((u.print_history_amount for u in printer.users), default=10)
         Message.prune_history(db, printer.id, keep)

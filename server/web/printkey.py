@@ -68,6 +68,7 @@ async def printkey_print(
         target_printer_id=printer.id,
     )
     db.add(msg)
+    printer.times_used += 1
     db.commit()
     keep = max((u.print_history_amount for u in printer.users), default=10)
     Message.prune_history(db, printer.id, keep)

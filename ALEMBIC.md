@@ -26,7 +26,7 @@ From inside `little-printer-server/`:
 
 This creates a new file in `migrations/versions/`. The `--autogenerate` flag compares your models against the current DB schema and writes the `upgrade()` / `downgrade()` functions.
 
-**Run this locally**, not in Docker. Alembic reads your model code directly, so it needs the local venv and the `server/` source tree.
+**Run this locally**, not in Docker. Alembic reads your model code directly and connects to the Postgres container via `DATABASE_URL` in `.env` (`localhost:5433`). Make sure the Docker stack is running (`docker compose up -d`) before generating.
 
 ### 3. Review the generated file
 
@@ -38,21 +38,21 @@ Always open the new file and check it before applying. Autogenerate is not perfe
 
 ### 4. Apply the migration
 
-**Local dev (SQLite or local Postgres):**
+**Local dev (Docker Postgres):**
 
 ```bash
 .venv/bin/alembic upgrade head
 ```
 
-**Docker (Postgres container):**
+This connects via `DATABASE_URL` in `.env` (`localhost:5433`). No rebuild needed — `migrations/` is volume-mounted into the container.
+
+**Production server:**
 
 ```bash
-docker compose build && docker compose run --rm server alembic upgrade head
+docker compose run --rm server alembic upgrade head
 ```
 
-The `migrations/` directory is baked into the Docker image, not volume-mounted. **Always rebuild the image** before running migrations in Docker, otherwise the container won't see new migration files and will silently report "already at head".
-
-Run this after any deployment or `docker compose up` when there are pending migrations.
+Run this after deploying new migration files to the server.
 
 ---
 
@@ -79,14 +79,9 @@ Autogenerate infers nullable and defaults from Python, but SQLite does not enfor
 - Use `server_default="value"` in the migration (not just `default=` on the model), or
 - Make it `nullable=True` first, backfill, then alter
 
-### Docker reports "already at head" but column still missing
+### Production server reports "already at head" but column still missing
 
-`migrations/` is baked into the image at build time. If you created a migration after the last `docker compose build`, the container doesn't have it. Fix:
-
-```bash
-docker compose build
-docker compose run --rm server alembic upgrade head
-```
+Check that the new migration file was committed and deployed to the server before running `upgrade head`.
 
 ### Migration applied twice / "already at head"
 

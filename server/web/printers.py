@@ -220,6 +220,7 @@ async def claim_submit(
                 )
                 db.add(msg)
                 printer.last_print_at = datetime.datetime.utcnow()
+                printer.times_used += 1
                 db.commit()
                 Message.prune_history(db, printer.id, user.print_history_amount)
         except Exception:
@@ -562,6 +563,7 @@ async def _send_print(request, db, printer, pixels_image, sender_name="", keep: 
     )
     db.add(msg)
     printer.last_print_at = datetime.datetime.utcnow()
+    printer.times_used += 1
     db.commit()
     Message.prune_history(db, printer.id, keep)
 

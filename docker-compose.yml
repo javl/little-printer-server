@@ -10,6 +10,7 @@ services:
     volumes:
       - server-data:/server
       - ./server:/app/server
+      - ./migrations:/app/migrations
     depends_on:
       - db
 
@@ -19,6 +20,8 @@ services:
       POSTGRES_DB: littleprinter
       POSTGRES_USER: lp
       POSTGRES_PASSWORD: lp
+    ports:
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 

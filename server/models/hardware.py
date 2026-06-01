@@ -44,6 +44,7 @@ class Printer(Base):
     hardware_xor: Mapped[int] = mapped_column(Integer)
     name: Mapped[str | None] = mapped_column(String, nullable=True)
     used_claim_code: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
+    times_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_print_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
     allow_announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     rotate_180: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
