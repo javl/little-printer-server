@@ -16,12 +16,27 @@ from server.db import get_db
 from server.coding import design_renderer, image_encoding, encoders
 from server.models.hardware import Printer
 from server.models.messages import Message
-from server.models.user import User
+
 from server.protocol import registry
 from server.web.deps import templates, require_user, get_current_user
 import datetime
 
-from server.web.printers import _get_owned_printers
+from server.web.printers import _get_owned_printers, _get_shared_keys
+
+
+def _get_accessible_printers(user_id: int, db: Session) -> list[Printer]:
+    owned = _get_owned_printers(user_id, db)
+    for p in owned:
+        p.type = "owned"
+    seen = {p.id for p in owned}
+    shared = [
+        key.printer
+        for key in _get_shared_keys(user_id, db)
+        if key.is_active and key.printer_id not in seen
+    ]
+    for p in shared:
+        p.type = "shared"
+    return owned + shared
 
 router = APIRouter(prefix="/design")
 
@@ -54,13 +69,13 @@ async def design_status(request: Request, db: Session = Depends(get_db)):
     if not user:
         return JSONResponse({"printers": [], "network": "down"})
 
-    printers = _get_owned_printers(user.id, db)
-
+    printers = _get_accessible_printers(user.id, db)
     printer_list = [
         {
             "address": p.device_address,
             "name": p.name or p.device_address,
             "online": registry.device_is_online(p.device_address),
+            "type": p.type,
         }
         for p in printers
     ]
@@ -123,7 +138,7 @@ async def design_print_image(
     if not user:
         return JSONResponse({"error": "not authenticated"}, status_code=401)
 
-    printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
+    printers = _get_accessible_printers(user.id, db)
     if printer_address:
         printer = next((p for p in printers if p.device_address == printer_address), None)
     else:
@@ -172,7 +187,7 @@ async def design_print_json(
     if not user:
         return JSONResponse({"error": "not authenticated"}, status_code=401)
 
-    printers = db.query(Printer).join(Printer.users).filter(User.id == user.id).all()
+    printers = _get_accessible_printers(user.id, db)
     if printer_address:
         printer = next((p for p in printers if p.device_address == printer_address), None)
     else:

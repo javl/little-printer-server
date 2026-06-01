@@ -46,13 +46,16 @@ class Printer(Base):
     used_claim_code: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
     last_print_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
     allow_announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    rotate_180: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     users = relationship("User", secondary=printer_user, back_populates="printers")
     print_keys = relationship("PrintKey", back_populates="printer", cascade="all, delete-orphan")
     messages = relationship("Message", back_populates="printer", cascade="all, delete-orphan")
 
+    type = ""  # set to owned or shared via _get_accessible_printers()
+
     def __repr__(self) -> str:
-        return f"Printer {self.device_address}"
+        return f"Printer {self.device_address} ({self.type})"
 
 
 class ClaimCode(Base):
@@ -80,6 +83,8 @@ class PrintKey(Base):
     secret: Mapped[str] = mapped_column(String, unique=True)
     label: Mapped[str] = mapped_column(String, default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    times_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_used: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
 
     printer = relationship("Printer", back_populates="print_keys")
     users = relationship("User", secondary="user_print_key", back_populates="added_print_keys")

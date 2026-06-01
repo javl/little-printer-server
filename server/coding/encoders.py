@@ -47,7 +47,7 @@ def encode_add_key(command_id: int, device_address: str, claim_code: str) -> dic
     }
 
 
-def encode_print(command_id: int, device_address: str, pixels, face: bool = True) -> dict:
+def encode_print(command_id: int, device_address: str, pixels, face: bool = True, rotate_180: bool = False) -> dict:
     command = 0x1 if face else 0x11
     payload = _payload_from_pixels(pixels)
     binary = _encode_printer_message(command, payload, command_id)
@@ -56,6 +56,7 @@ def encode_print(command_id: int, device_address: str, pixels, face: bool = True
         "command_id": command_id,
         "device_address": device_address,
         "payload": base64.b64encode(binary).decode(),
+        "rotate_180": rotate_180,
     }
 
 

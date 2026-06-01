@@ -1,4 +1,5 @@
 """Public print-key endpoint — no login required."""
+import datetime
 import io
 import logging
 
@@ -46,11 +47,17 @@ async def printkey_print(
     except Exception as e:
         raise HTTPException(400, f"Could not process image: {e}")
 
+    if printer.rotate_180:
+        pixels_image = pixels_image.rotate(180)
+
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180)
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
         return JSONResponse({"status": "failed"}, status_code=503)
+
+    key.times_used += 1
+    key.last_used = datetime.datetime.utcnow()
 
     buf = io.BytesIO()
     pixels_image.save(buf, format="PNG")

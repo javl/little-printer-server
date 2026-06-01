@@ -54,8 +54,11 @@ async def api_print(
     except Exception as e:
         raise HTTPException(400, f"Invalid image: {e}")
 
+    if printer.rotate_180:
+        pixels_image = pixels_image.rotate(180)
+
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180)
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
         return JSONResponse({"status": "failed"}, status_code=503)
@@ -141,8 +144,9 @@ async def api_print_by_keys(
         seen_printer_ids.add(pid)
 
         printer = key.printer
+        send_image = pixels_image.rotate(180) if printer.rotate_180 else pixels_image
         print_id = Message.get_next_print_id(db)
-        cmd = encoders.encode_print(print_id, printer.device_address, pixels_image)
+        cmd = encoders.encode_print(print_id, printer.device_address, send_image)
         sent = await registry.send_to_device(printer.device_address, cmd)
 
         msg = Message(

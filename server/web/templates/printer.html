@@ -8,7 +8,7 @@
   </span>
 </div>
 
-<div style="display:flex;gap:0.75rem;margin-top:1.25rem;flex-wrap:wrap">
+<div class="btn-row">
   {% if key_is_active %}
   <a href="/printer/{{ printer.id }}/print" class="btn">Print something</a>
   {% endif %}
@@ -19,7 +19,7 @@
 
 <h2>Print history</h2>
 {% if user.print_history_amount == 0 %}
-<p style="color:var(--text-muted); font-size:0.9rem">Print history is disabled by default. You can enable this in your <a href="/settings" target="_self">account settings</a>.</p>
+<p class="note">Print history is disabled by default. You can enable this in your <a href="/settings" target="_self">account settings</a>.</p>
 {% elif messages %}
 <table class="message-table">
   <thead>
@@ -36,7 +36,7 @@
       {% elif msg.response_timestamp %}
         <span class="status online">Printed</span>
       {% else %}
-        <span style="color:var(--text-muted); font-size:0.85rem">Waiting for first connection</span>
+        <span class="note">Waiting for first connection</span>
       {% endif %}
     </td>
     <td>
@@ -49,11 +49,11 @@
   </tbody>
 </table>
 {% else %}
-<p style="color:var(--text-muted); font-size:0.9rem">No prints yet.</p>
+<p class="note">No prints yet.</p>
 {% endif %}
 
 {% if not is_owner %}
-<p style="color:var(--text-muted); font-size:0.9rem">
+<p class="note">
   {% if key_is_active %}You have access to this printer via a print key.{% else %}<strong>Your print key for this printer has been disabled.</strong>{% endif %}
 </p>
 {% else %}
@@ -61,38 +61,74 @@
 {% if printer.print_keys %}
 <ul class="print-key-list">
   {% for key in printer.print_keys %}
-  <li style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.4rem 0;border-bottom:1px solid var(--border)">
-    <span style="color:var(--text-muted)">{{ key.label or "unlabelled" }}</span>    <code style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">{{ key.secret }}</code>
-    <button
-      type="button"
-      class="btn btn-small btn-secondary"
-      onclick="navigator.clipboard.writeText('{{ key.secret }}'); this.textContent='&#x2713; Copied'; setTimeout(() => this.textContent='Copy', 2000);"
-    >
-      Copy
-    </button>
-
-    <span class="status {% if key.is_active %}online{% else %}offline{% endif %}" style="font-size:0.8rem">
-      {% if key.is_active %}Active{% else %}Disabled{% endif %}
-    </span>
-    <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/toggle" style="margin:0">
-      <button type="submit" class="btn btn-small btn-secondary">
-        {% if key.is_active %}Disable{% else %}Enable{% endif %}
+  <li class="print-key-item">
+    <span class="print-key-label">{{ key.label or "unlabelled" }}</span>
+    <div class="key-container">
+      <code>{{ key.secret }}</code>
+      <button
+        type="button"
+        class="btn btn-small btn-secondary"
+        onclick="navigator.clipboard.writeText('{{ key.secret }}'); this.textContent='&#x2713; Copied'; setTimeout(() => this.textContent='Copy', 2000);"
+      >
+        Copy
       </button>
-    </form>
-    {% if not key.is_active %}
-    <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/delete" style="margin:0">
-      <button type="submit" class="btn btn-small btn-danger">Delete</button>
-    </form>
-    {% endif %}
+    </div>
+    <div class="key-usage">
+      {% if not key.usage_count or key.usage_count == 0 %}
+      Never used
+      {% else %}
+        times used: {{ key.usage_count }}
+        {% if key.last_used %}
+          Last used: {{ key.last_used.strftime("%Y-%m-%d %H:%M") }}
+        {% else %}
+          Never
+        {% endif %}
+      {% endif %}
+    </div>
+    <div class="print-key-actions">
+      <span class="status {% if key.is_active %}online{% else %}offline{% endif %}">
+        {% if key.is_active %}Active{% else %}Disabled{% endif %}
+      </span>
+      <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/toggle" class="inline-form">
+        <button type="submit" class="btn btn-small btn-secondary">
+          {% if key.is_active %}Disable{% else %}Enable{% endif %}
+        </button>
+      </form>
+      {% if not key.is_active %}
+      <form method="POST" action="/printer/{{ printer.id }}/printkey/{{ key.id }}/delete" class="inline-form">
+        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+      </form>
+      {% endif %}
+    </div>
   </li>
   {% endfor %}
 </ul>
 {% else %}
-<p style="color:var(--text-muted); font-size:0.9rem">No print keys yet.</p>
+<p class="note">No print keys yet.</p>
 {% endif %}
-<form method="POST" action="/printer/{{ printer.id }}/printkey/add" style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap">
-  <input type="text" name="label" placeholder="Label (e.g. Friend Alice)" class="inline-input" style="flex:1;min-width:8rem">
-  <button type="submit" class="btn btn-secondary">Add print key</button>
+<form method="POST" action="/printer/{{ printer.id }}/printkey/add" class="add-form-row">
+  <input type="text" name="label" placeholder="Label (e.g. Friend Alice)" class="inline-input printer-key-input">
+  <button type="submit" class="btn btn-secondary">Create print key</button>
 </form>
+
+<h2>Settings</h2>
+<form method="POST" action="/printer/{{ printer.id }}/rename" class="add-form-row">
+  <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Printer name" class="inline-input printer-key-input">
+  <button type="submit" class="btn btn-secondary">Rename</button>
+</form>
+
+<form method="POST" action="/printer/{{ printer.id }}/toggle_rotate_180" class="form-check" style="margin-top:1rem;">
+  <input type="checkbox" id="rotate_180" name="rotate_180"{% if printer.rotate_180 %} checked{% endif %} onchange="this.form.submit()">
+  <label for="rotate_180">Rotate prints 180 degrees</label>
+  <small>Useful for some alternative printers</small>
+</form>
+
+<div class="danger-zone" style="margin-top:2rem;">
+  <h2>Remove printer</h2>
+  <p>Removes this printer from your account and deletes all associated data.</p>
+  <form method="POST" action="/printer/{{ printer.id }}/remove">
+    <button type="submit" class="btn btn-danger" onclick="return confirm('Remove this printer? This cannot be undone.')">Remove printer</button>
+  </form>
+</div>
 {% endif %}
 {% endblock %}

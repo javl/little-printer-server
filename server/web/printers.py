@@ -209,7 +209,7 @@ async def claim_submit(
             buf = _io.BytesIO()
             welcome_image.save(buf, format="PNG")
             print_id = Message.get_next_print_id(db)
-            cmd = encoders.encode_print(print_id, printer.device_address, welcome_image)
+            cmd = encoders.encode_print(print_id, printer.device_address, welcome_image, rotate_180=printer.rotate_180)
             sent = await registry.send_to_device(printer.device_address, cmd)
             if sent:
                 msg = Message(
@@ -377,7 +377,16 @@ async def rename_printer(
     printer.name = name.strip() or None
     db.commit()
     flash(request, "Printer renamed.")
-    return RedirectResponse("/printers", status_code=303)
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
+
+@router.post("/printer/{printer_id}/toggle_rotate_180")
+async def toggle_rotate_180(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    printer.rotate_180 = not printer.rotate_180
+    db.commit()
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
 
 
 @router.post("/printer/{printer_id}/remove")
@@ -477,13 +486,16 @@ def _get_owned_printer(printer_id: int, user_id: int, db: Session) -> Printer:
 
 
 def _get_owned_printers(user_id: int, db: Session) -> list[Printer]:
-    return (
+    printers = (
         db.query(Printer)
         .join(Printer.users)
         .filter(User.id == user_id)
         .order_by(Printer.created.desc(), Printer.id.desc())
         .all()
     )
+    for printer in printers:
+        printer.type = "owned"
+    return printers
 
 
 def _get_pending_claims(user_id: int, db: Session) -> list[ClaimCode]:
@@ -498,7 +510,7 @@ def _get_pending_claims(user_id: int, db: Session) -> list[ClaimCode]:
 
 def _get_shared_keys(user_id: int, db: Session) -> list[PrintKey]:
     """Return PrintKey objects the user added to their account (active and inactive)."""
-    return (
+    printers = (
         db.query(PrintKey)
         .join(user_print_key, user_print_key.c.print_key_id == PrintKey.id)
         .filter(user_print_key.c.user_id == user_id)
@@ -506,6 +518,9 @@ def _get_shared_keys(user_id: int, db: Session) -> list[PrintKey]:
         .order_by(PrintKey.created.desc())
         .all()
     )
+    for printer in printers:
+        printer.type = "shared"
+    return printers
 
 
 def _user_has_printer(printer: Printer, user_id: int) -> bool:
@@ -525,12 +540,14 @@ async def _process_upload(file: UploadFile):
 
 async def _send_print(request, db, printer, pixels_image, sender_name="", keep: int = 10):
     import io as _io
+    if printer.rotate_180:
+        pixels_image = pixels_image.rotate(180)
     buf = _io.BytesIO()
     pixels_image.save(buf, format="PNG")
     pixels_bytes = buf.getvalue()
 
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180)
 
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
