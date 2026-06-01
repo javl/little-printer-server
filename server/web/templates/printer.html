@@ -19,7 +19,7 @@
 
 <h2>Print history</h2>
 {% if user.print_history_amount == 0 %}
-<p style="color:var(--text-muted); font-size:0.9rem">Print history is disabled. Update your settings to enable it.</p>
+<p style="color:var(--text-muted); font-size:0.9rem">Print history is disabled by default. You can enable this in your <a href="/settings" target="_self">account settings</a>.</p>
 {% elif messages %}
 <table class="message-table">
   <thead>

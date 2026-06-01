@@ -42,6 +42,20 @@ docker compose exec server alembic upgrade head
 
 In Docker, migrations also run automatically on container startup.
 
+### Creating a migration after model changes
+
+After changing a model, generate a migration with autogenerate:
+
+```bash
+.venv/bin/alembic revision --autogenerate -m "describe your change"
+```
+
+Review the generated file in `migrations/versions/` to confirm the change was detected correctly, then apply:
+
+```bash
+.venv/bin/alembic upgrade head
+```
+
 ## Create a user account
 
 ```bash

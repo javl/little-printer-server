@@ -20,7 +20,7 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(64), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(256), nullable=True)
     api_key: Mapped[str | None] = mapped_column(String, nullable=True)
-    print_history_amount: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    print_history_amount: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     printers = relationship("Printer", secondary="printer_user", back_populates="users")
     added_print_keys = relationship("PrintKey", secondary="user_print_key", back_populates="users")
