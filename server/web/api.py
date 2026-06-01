@@ -146,7 +146,7 @@ async def api_print_by_keys(
         printer = key.printer
         send_image = pixels_image.rotate(180) if printer.rotate_180 else pixels_image
         print_id = Message.get_next_print_id(db)
-        cmd = encoders.encode_print(print_id, printer.device_address, send_image)
+        cmd = encoders.encode_print(print_id, printer.device_address, send_image, rotate_180=printer.rotate_180)
         sent = await registry.send_to_device(printer.device_address, cmd)
 
         msg = Message(

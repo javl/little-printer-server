@@ -118,7 +118,7 @@ async def recover_submit(
     image = _make_recovery_image(new_password)
     # image.save("/tmp/recovery_print_debug.png")
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, online_printer.device_address, image)
+    cmd = encoders.encode_print(print_id, online_printer.device_address, image, rotate_180=online_printer.rotate_180)
     sent = await registry.send_to_device(online_printer.device_address, cmd)
     if not sent:
         flash(request, "Could not reach printer. Please try again.")
