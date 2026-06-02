@@ -104,6 +104,22 @@ body {
 .nav-right {
   display: flex;
   align-items: center;
+  gap: 0.25rem;
+}
+.nav-right .nav-links {
+  display: flex;
+  align-items: center;
+}
+.nav-right a, .nav-right .theme-toggle {
+  display: flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  margin: 0;
+  line-height: 1;
+  height: 2rem;
+}
+.nav-right a:hover, .nav-right button:hover {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .page-wrapper {
@@ -791,10 +807,6 @@ hr {
   border: none;
   color: rgba(255, 255, 255, 0.85);
   cursor: pointer;
-  padding: 0.25rem;
-  line-height: 1;
-  display: flex;
-  align-items: center;
   transition: color 0.1s;
 }
 .theme-toggle:hover {
