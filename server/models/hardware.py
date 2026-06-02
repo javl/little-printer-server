@@ -48,12 +48,14 @@ class Printer(Base):
     last_print_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
     allow_announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     rotate_180: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    type: Mapped[str] = mapped_column(String, default="littleprinter")  # "littleprinter", "usb" or "fake"
 
     users = relationship("User", secondary=printer_user, back_populates="printers")
     print_keys = relationship("PrintKey", back_populates="printer", cascade="all, delete-orphan")
     messages = relationship("Message", back_populates="printer", cascade="all, delete-orphan")
 
-    type = ""  # set to owned or shared via _get_accessible_printers()
+    # TODO: check the usage of this field; might be odd to have on class?
+    ownership = ""  # set to owned or shared via _get_accessible_printers()
 
     def __repr__(self) -> str:
         return f"Printer {self.device_address} ({self.type})"

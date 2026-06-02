@@ -98,7 +98,7 @@ async def _dispatch(bridge: registry.BridgeConn, msg, db: Session) -> None:
 
     elif isinstance(msg, decoders.PrinterConnected):
         bridge.mark_alive(msg.device_address)
-        _phone_home(db, msg.device_address, msg.device_address)
+        _phone_home(db, msg.device_address, msg.device_address, printer_type=msg.printer_type)
 
     elif isinstance(msg, decoders.PrinterDisconnected):
         bridge.mark_dead(msg.device_address)
@@ -130,7 +130,7 @@ async def _handle_join_request(
 ) -> None:
     """Handle a printer_join_request message by registering the printer and sending any pending claim code."""
     bridge.mark_alive(msg.device_address)
-    _phone_home(db, msg.device_address, msg.device_address)
+    _phone_home(db, msg.device_address, msg.device_address, printer_type=msg.printer_type)
 
     claim = db.query(ClaimCode).filter_by(hardware_xor=msg.hardware_xor).first()
     if claim is None:
@@ -145,14 +145,14 @@ async def _handle_join_request(
     logger.info("Sent encryption key to bridge for printer %s", msg.device_address)
 
 
-def _phone_home(db: Session, device_address: str, hardware_address: str) -> None:
+def _phone_home(db: Session, device_address: str, hardware_address: str, printer_type: str = "littleprinter") -> None:
     """Register printer on first seen; attach any matching claimants."""
     from server.coding.bitshuffle import hardware_xor_from_device_address
     xor = hardware_xor_from_device_address(device_address)
 
     printer = db.query(Printer).filter_by(device_address=device_address).first()
     if printer is None:
-        printer = Printer(device_address=device_address, hardware_xor=xor)
+        printer = Printer(device_address=device_address, hardware_xor=xor, type=printer_type)
         db.add(printer)
         db.flush()
 

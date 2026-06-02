@@ -27,7 +27,7 @@ from server.web.printers import _get_owned_printers, _get_shared_keys
 def _get_accessible_printers(user_id: int, db: Session) -> list[Printer]:
     owned = _get_owned_printers(user_id, db)
     for p in owned:
-        p.type = "owned"
+        p.ownership = "owned"
     seen = {p.id for p in owned}
     shared = [
         key.printer
@@ -35,7 +35,7 @@ def _get_accessible_printers(user_id: int, db: Session) -> list[Printer]:
         if key.is_active and key.printer_id not in seen
     ]
     for p in shared:
-        p.type = "shared"
+        p.ownership = "shared"
     return owned + shared
 
 router = APIRouter(prefix="/design")
@@ -75,7 +75,7 @@ async def design_status(request: Request, db: Session = Depends(get_db)):
             "address": p.device_address,
             "name": p.name or p.device_address,
             "online": registry.device_is_online(p.device_address),
-            "type": p.type,
+            "ownership": p.ownership,
         }
         for p in printers
     ]

@@ -29,6 +29,7 @@
       <th>ID</th>
       <th>Name</th>
       <th>Device address</th>
+      <th>Type</th>
       <th>Users</th>
       <th>Status</th>
       <th>Claim code</th>
@@ -51,6 +52,7 @@
         {% endif %}
       </td>
       <td><code>{{ printer.device_address }}</code></td>
+      <td>{{ printer.type }}</td>
       <td>
         {% if printer.users %}
           {{ printer.users | map(attribute='username') | join(', ') }}

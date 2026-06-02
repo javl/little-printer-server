@@ -19,11 +19,13 @@ class PrinterJoinRequest:
     bridge_address: str
     device_address: str
     hardware_xor: int
+    printer_type: str = "littleprinter"
 
 @dataclass
 class PrinterConnected:
     bridge_address: str
     device_address: str
+    printer_type: str = "littleprinter"
 
 @dataclass
 class PrinterDisconnected:
@@ -83,11 +85,13 @@ def decode_message(data: dict):
             bridge_address=data["bridge_address"],
             device_address=addr,
             hardware_xor=bitshuffle.hardware_xor_from_device_address(addr),
+            printer_type=data.get("printer_type", "littleprinter"),
         )
     elif t == "printer_connected":
         return PrinterConnected(
             bridge_address=data["bridge_address"],
             device_address=data["device_address"],
+            printer_type=data.get("printer_type", "littleprinter"),
         )
     elif t == "printer_disconnected":
         return PrinterDisconnected(

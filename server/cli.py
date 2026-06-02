@@ -134,7 +134,10 @@ def list_users():
             click.echo("No users found.")
         else:
             for user in users:
-                click.echo(user.username)
+                if user.is_admin:
+                    click.echo(f"{user.username} (admin)")
+                else:
+                    click.echo(user.username)
     finally:
         db.close()
 
