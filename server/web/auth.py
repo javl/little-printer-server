@@ -1,6 +1,5 @@
 """Login, register, logout routes."""
-import datetime
-import io
+import copy
 import logging
 import secrets
 
@@ -9,12 +8,13 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.orm import Session
 
-from server.coding import encoders, image_encoding
+from server.coding import encoders, image_encoding, design_renderer
 from server.db import get_db
 from server.models.messages import Message
 from server.models.user import User
 from server.protocol import registry
 from server.web.deps import templates, require_guest, flash
+from server.web.printers import _PASSWORD_RECOVERY_BLOCKS
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -113,9 +113,10 @@ async def recover_submit(
         return templates.TemplateResponse(request, "recover.html", status_code=400)
 
     raw = secrets.token_hex(8)
-    new_password = f"{raw[:4]}-{raw[4:8]}-{raw[8:12]}-{raw[12:]}"
+    recovery_code = f"{raw[:4]}-{raw[4:8]}-{raw[8:12]}-{raw[12:]}"
 
-    image = _make_recovery_image(new_password)
+    blocks = copy.deepcopy(_PASSWORD_RECOVERY_BLOCKS)
+    image = image_encoding.png_pipeline(design_renderer.render_blocks(blocks, username=username, recovery_code=recovery_code))
     # image.save("/tmp/recovery_print_debug.png")
     print_id = Message.get_next_print_id(db)
     cmd = encoders.encode_print(print_id, online_printer.device_address, image, rotate_180=online_printer.rotate_180)
@@ -124,61 +125,34 @@ async def recover_submit(
         flash(request, "Could not reach printer. Please try again.")
         return templates.TemplateResponse(request, "recover.html", status_code=400)
 
-    # If we got here, the print was successfully sent, so update the user's password
-    # but don't log the printing of this message as it contains the generated password
-    user.password_hash = generate_password_hash(new_password)
+    # If we got here, the print was successfully sent, so update the user's recovery code
+    # but don't log the printing of this message as it contains the generated recovery code
+    user.recovery_code = recovery_code
     db.commit()
-    # buf = io.BytesIO()
-    # image.save(buf, format="PNG")
-    # msg = Message(
-    #     pixels=buf.getvalue(),
-    #     print_id=print_id,
-    #     sender_name="Account Recovery",
-    #     target_printer_id=online_printer.id,
-    # )
-    # db.add(msg)
-    # online_printer.last_print_at = datetime.datetime.utcnow()
-    # db.commit()
-    # Message.prune_history(db, online_printer.id, 10)
 
-    flash(request, "New password printed to your printer.")
-    return templates.TemplateResponse(request, "recover.html")
+    flash(request, "Recovery code printed to your printer(s). Enter it below to recover your account.")
+    return templates.TemplateResponse(request, "recover.html", {"code_printed": True})
 
+@router.post("/recover_code")
+async def recover_code_submit(
+    request: Request,
+    recovery_code: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter_by(recovery_code=recovery_code).first()
+    if user is None:
+        flash(request, "Invalid recovery code.")
+        return templates.TemplateResponse(request, "recover.html", {"code_printed": True}, status_code=400)
 
-def _make_recovery_image(password: str):
-    from PIL import Image, ImageDraw, ImageFont
+    # Set the password to the recovery code and clear the code
+    user.password_hash = generate_password_hash(recovery_code)
+    user.recovery_code = None
+    db.commit()
 
-    try:
-        font_large = ImageFont.load_default(size=24)
-        font_small = ImageFont.load_default(size=16)
-    except TypeError:
-        font_large = ImageFont.load_default()
-        font_small = ImageFont.load_default()
-
-    width = 384
-    pad = 14
-
-    lines = [
-        (font_large, "Account Recovery", 34),
-        (None, None, 10),
-        (font_small, "Your new password:", 26),
-        (None, None, 8),
-        (font_large, password, 38),
-        (None, None, 10),
-        (font_small, "Log in and change it in Settings.", 26),
-    ]
-
-    height = sum(lh for _, _, lh in lines) + pad * 2
-    img = Image.new("RGB", (width, height), "white")
-    draw = ImageDraw.Draw(img)
-
-    y = pad
-    for font, text, lh in lines:
-        if font is not None:
-            draw.text((pad, y), text, fill="black", font=font)
-        y += lh
-
-    return image_encoding.png_pipeline(img)
+    request.session["user_id"] = user.id
+    request.session["username"] = user.username
+    flash(request, "Account recovered successfully. Your password is now set to the recovery code. Please change it in your account settings!")
+    return RedirectResponse("/", status_code=303)
 
 
 @router.get("/logout")

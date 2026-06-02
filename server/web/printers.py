@@ -39,6 +39,37 @@ _WELCOME_BLOCKS = [
     },
 ]
 
+_PASSWORD_RECOVERY_BLOCKS = [
+    {
+        "type": "border",
+        "thickness": 2,
+        "stroke": "dashed",
+    },
+    {
+        "type": "text",
+        "text": "Recovery code requested at {time}",
+        "fontFamily": "sans-serif",
+        "fontSize": 23,
+        "bold": False,
+        "align": "center",
+        "layout": "word",
+    },
+    {
+        "type": "text",
+        "text": "{recovery_code}",
+        "fontFamily": "sans-serif",
+        "fontSize": 32,
+        "bold": True,
+        "align": "center",
+        "layout": "word",
+    },
+    {
+        "type": "border",
+        "thickness": 2,
+        "stroke": "dashed",
+    },
+]
+
 
 router = APIRouter()
 

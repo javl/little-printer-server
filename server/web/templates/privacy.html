@@ -4,62 +4,68 @@
 <h1>Privacy</h1>
 
 <section>
-  <p>I've tried to keep the amount of data needed / stored to a minimum. We only collect the data necessary to communicate with
-    your Little Printer and (optionally) up to 10 prints for reprinting. Below is a list of all the data stored.</p>
+  <p>I've tried to keep the amount of data needed to a bare minimum. Below is a list of the data stored.</p>
 
-  <p>The code for this server will be shared and made open source on <a
-      href="https://github.com/javl/little-printer-server">GitHub</a>.</p>
+  <h3>Password Recovery</h3>
+  <p>Because I want to handle as little personal information as possible I decided to not store an email address, which makes password recovery a little more complicated. If you forget your password, but still have a printer connected, you can get a recovery code from the printer. If this doesn't work, you will need to create a new account and claim your printer(s) again.</p>
+
+  <p class="alert-warning"><strong>Note: </strong>The server admin can see a list of all printers, keys and users and general statistics on usage.<br>
+  The actual contents of prints is not visible to the admin.</p>
+
+  <h3>User</h3>
+  <p>This is the information we store about each user.</p>
   <ul>
-    <li><strong>Note:</strong> The admin of the server is able to see a list of all printers and their claim codes for debugging purposes. Prints and their contents are not visible to the admin.
-    </li>
-    <li><strong>Stored prints:</strong> By default we store the last 10 prints for each printer, so you can easily
-      reprint them. You can change this in your account settings.</li>
-    <li><strong>Account information:</strong>
-      <ul>
-        <li>date created</li>
-        <li>username: used for login only.</li>
-        <li>display name (optional): can be shown on prints</li>
-        <li>password hash: used to verify your password, not stored in plain text (but you should still never reuse
-          passwords!)</li>
-      </ul>
-    </li>
-    <li><strong>Printer information:</strong>
-      <ul>
-        <li>date created</li>
-        <li>name: used to identify your printer</li>
-        <li>claim code: used to link printers to your account</li>
-        <li>hardware xor: unique identifier for your printer hardware</li>
-      </ul>
-    </li>
-    <li><strong>Bridge information:</strong>
-      <ul>
-        <li>date created</li>
-        <li>unique ID: used to identify your bridge.</li>
-      </ul>
-    </li>
+    <li><strong>Username:</strong> used for login only, not visible to other users.</li>
+    <li><strong>Display name:</strong> can be shown on prints and visible to other users if sharing print keys.</li>
+    <li><strong>Password hash:</strong> used to verify your password. This means your password is not stored in plain text but you should still never reuse passwords.</li>
+    <li><strong>Creation date:</strong> the date your account was created.</li>
+    <li><strong>Last login:</strong> the date and time of your last login. In a future update we'll use this to implement account cleanup for accounts that have been inactive for a year.</li>
+    <li><strong>API key (optional):</strong> not implemented yet, but in a future update this can be generated to be used for API access.</li>
   </ul>
-</section>
 
-<section>
-  <h2>Thank you</h2>
-  <p>This project would not have been possible without the help of many people. Thank you to everyone who has supported,
-    encouraged, tested, and given feedback on the <a href="https://tinyprinter.club/" target="_blank">Tiny Printer Club Discord</a>.</p>
-
-  <p>And of course, thanks to everyone who used to work on Little Printer at <a href="https://berglondon.com/projects/" target="_blank">BERG</a></p>
-
-  <p>While this whole project was built from scratch, it does lean heavily on knowledge from the Sirius server and the
-    <a href="https://github.com/kpeeem/berg-bridge-dump" target="_blank">dumped bridge firmware by kpeeem</a>.
-  </p>
-
-  <p>The Sirius server has been through some iterations, so I'll just mention them in order of forks:
+  <h3>Printers</h3>
+  <p>This is the information we store about each printer.</p>
   <ul>
-    <li><a href="https://github.com/genmon/sirius" target="_blank">Genmon's Sirius</a></li>
-    <li><a href="https://github.com/superboum/sirius" target="_blank">Superboum's Sirius</a></li>
-    <li><a href="https://github.com/langeland/sirius" target="_blank">Langeland's Sirius</a></li>
-    <li><a href="https://github.com/nordprojects/sirius" target="_blank">Nord Projects' Sirius</a></li>
+    <li><strong>Name:</strong> used to identify your printer, visible to you and users your share print keys with.</li>
+    <li><strong>Device address:</strong> unique Zigbee network address of the printer hardware.</li>
+    <li><strong>Hardware XOR:</strong> unique identifier for your printer hardware.</li>
+    <li><strong>Claim code:</strong> the code used to pair the printer to your account.</li>
+    <li><strong>Creation date:</strong> the date and time the printer was created.</li>
+    <li><strong>Last print timestamp:</strong> date and time of the most recent print.</li>
+    <li><strong>Times used:</strong> the number of times the printer has been used.</li>
   </ul>
-  </p>
 
+  <h3>Print keys</h3>
+  <p>This is the information we store about each print key. Print keys allow other users / publications to print to your printer. You can create multiple print keys for every printer, and each key can be revoked at any time.</p>
+  <ul>
+    <li><strong>Secret:</strong> the URL token used to trigger prints without logging in.</li>
+    <li><strong>Label:</strong> user-defined name for the key.</li>
+    <li><strong>Times used:</strong> count of prints triggered via this key.</li>
+    <li><strong>Last used timestamp:</strong> date and time of the most recent use.</li>
+  </ul>
+
+  <h3>Printed Messages</h3>
+  <p>This is the information we handle (and optionally store) about each printed message.<br>
+    <strong>Note: </strong>by default we do not keep any messages after they have been sent to the printer, but if you want to easily reprint them you can enable storing up to ten messages in your account settings.</p>
+  <ul>
+    <li><strong>Image data:</strong> the actual content of the print, stored as a base64-encoded PNG image.</li>
+    <li><strong>Date sent:</strong> the date and time the print was sent to the printer.</li>
+    <li><strong>Sender name:</strong> your display name at the time of printing.</li>
+    <li><strong>Printer:</strong> the printer to which the message was sent.</li>
+  </ul>
+
+  <h3>Bridge</h3>
+  <p>This is the information we store about each bridge device. The bridge is the hardware device that connects to your printer and communicates with the server.</p>
+  <ul>
+    <li><strong>Unique ID:</strong> used to identify your bridge. This is generated randomly when you first connect to the server and can be used to identify your printer if you need support.</li>
+    <li><strong>Creation date:</strong> the date and time the bridge was first connected to the server.</li>
+  </ul>
+
+  <h3>Publications</h3>
+  <p>This is the information we store about each publication.</p>
+  <ul>
+    <li><strong>Not implemented yet</strong></li>
+  </ul>
 </section>
 
 {% endblock %}

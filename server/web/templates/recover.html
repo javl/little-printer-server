@@ -3,13 +3,29 @@
 {% block content %}
 <div class="form-page">
   <h1>Recover account</h1>
-  <p>If your account has an online printer linked directly (not via a print key), a new password will be printed on it.</p>
-  <form method="POST" action="/login/recover">
-    <label>Username
-      <input type="text" name="username" required autofocus>
-    </label>
-    <button class="btn" type="submit">Print new password</button>
-    <p class="form-link"><a href="/login">Back to sign in</a></p>
-  </form>
+  <p>If any of your printers are online, they will print a recovery code.</p>
+  <p>If you don't have any (active) printers you won't be able to recover your account. In that case you can register a new account and claim your printer(s) again. This will remove them from the old account, but this will also remove any print keys you might have shared with others.</p>
+
+  {% if not code_printed %}
+    <form method="POST" action="/login/recover">
+      <label>Username
+        <input class="input-medium" type="text" name="username" required autofocus>
+      </label>
+      <button class="btn" type="submit">Print recovery code</button>
+      <p class="form-link"><a href="/login">Back to sign in</a></p>
+    </form>
+
+  {% else %}
+
+    <form method="POST" action="/login/recover_code">
+      <label>Recovery Code
+        <input class="input-medium" type="text" name="recovery_code" required autofocus>
+      </label>
+      <button class="btn" type="submit">Submit</button>
+      <p class="form-link"><a href="/login">Back to sign in</a></p>
+    </form>
+
+  {% endif %}
+
 </div>
 {% endblock %}

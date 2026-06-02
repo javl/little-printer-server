@@ -203,8 +203,13 @@ def _decode_data_url(src: str) -> Image.Image | None:
         return None
 
 
-def substitute_vars(blocks: list[dict], username: str = "", printername: str = "") -> list[dict]:
-    """Replace {user}, {printername}, {time} placeholders in text blocks."""
+def substitute_vars(blocks: list[dict], username: str = "", display_name: str = "", printername: str = "", recovery_code: str = "") -> list[dict]:
+    """Replace certain variabel placeholders in text blocks:
+    {user}: user's display name (confusingly enough),
+    {printername}: name of the printer,
+    {time}: current (server) time
+    {recovery_code}: recovery code for the user (if any)
+    """
     now = datetime.datetime.now().strftime("%H:%M")
     result = []
     for block in blocks:
@@ -212,17 +217,19 @@ def substitute_vars(blocks: list[dict], username: str = "", printername: str = "
         if b.get("type") == "text" and "text" in b:
             b["text"] = (
                 b["text"]
-                .replace("{user}", username)
+                .replace("{username}", username)
+                .replace("{user}", display_name)
                 .replace("{printername}", printername)
                 .replace("{time}", now)
+                .replace("{recovery_code}", recovery_code)
             )
         result.append(b)
     return result
 
 
-def render_blocks(blocks: list[dict], username: str = "", printername: str = "") -> Image.Image:
+def render_blocks(blocks: list[dict], username: str ="", display_name: str = "", printername: str = "", recovery_code: str = "") -> Image.Image:
     """Render design-tool JSON blocks to a 384 px-wide RGBA PIL Image."""
-    blocks = substitute_vars(blocks, username=username, printername=printername)
+    blocks = substitute_vars(blocks, username=username, display_name=display_name, printername=printername, recovery_code=recovery_code)
     prepared: list[dict] = []
     for block in blocks:
         b = dict(block)
