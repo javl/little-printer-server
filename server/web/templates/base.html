@@ -26,7 +26,8 @@
         {% if user %} <a href="/settings">{{ user.display_name or user.username }}</a> {% endif %}
         <a href="/login/logout">Sign out</a>
       {% else %}
-        <a href="/about">About &amp; Privacy</a>
+        <a href="/about">About</a>
+        <a href="/privacy">Privacy</a>
         <a href="/login">Sign in</a>
         <a href="/login/register">Register</a>
       {% endif %}
