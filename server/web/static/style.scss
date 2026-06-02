@@ -825,11 +825,19 @@ section {
   }
 }
 
+.input-medium {
+  width: 300px;
+}
+.input-xs {
+  width: 100px;
+}
+
 .danger-zone {
   border: 1px solid #f5c6c2;
   background: var(--danger-bg);
   border-radius: var(--radius);
   padding: 1.4rem 1.5rem;
+  width: 600px;
 
   h2 {
     color: var(--danger);

@@ -7,7 +7,7 @@
   <h2>Username</h2>
   <form method="post" action="/settings/change-username" class="form-page">
     <label>Used for login, can't be changed after registration
-      <input type="text" name="username" placeholder="{{ user.username }}" required maxlength="64" autocomplete="off" readonly>
+      <input class="input-medium" type="text" name="username" placeholder="{{ user.username }}" required maxlength="64" autocomplete="off" readonly>
     </label>
   </form>
 </section>
@@ -16,7 +16,7 @@
   <h2>Display name</h2>
   <form method="post" action="/settings/change-display-name" class="form-page">
     <label>Can be shown on prints and visible to other users if sharing print keys
-      <input type="text" name="display_name" value="{{ user.display_name }}" required maxlength="64" autocomplete="off">
+      <input class="input-medium" type="text" name="display_name" value="{{ user.display_name }}" required maxlength="64" autocomplete="off">
     </label>
     <button class="btn" type="submit">Save</button>
   </form>
@@ -27,7 +27,7 @@
   <form method="post" action="/settings/change-print-history-amount" class="form-page">
     <label>Number of prints to keep on the server for reprinting (0-10)<br>
     <small>Note: lowering this value below the current number of saved prints will remove the oldest prints up to the new limit.</small>
-      <input type="number" name="print_history_amount" value="{{ user.print_history_amount }}" required min="0" max="10" autocomplete="off">
+      <input class="input-xs" type="number" name="print_history_amount" value="{{ user.print_history_amount }}" required min="0" max="10" autocomplete="off">
     </label>
     <button class="btn" type="submit">Save</button>
   </form>
@@ -37,13 +37,13 @@
   <h2>Change password</h2>
   <form method="post" action="/settings/change-password" class="form-page">
     <label>Current password
-      <input type="password" name="current_password" required autocomplete="current-password">
+      <input class="input-medium" type="password" name="current_password" required autocomplete="current-password">
     </label>
     <label>New password
-      <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
+      <input class="input-medium" type="password" name="new_password" required minlength="8" autocomplete="new-password">
     </label>
     <label>Confirm new password
-      <input type="password" name="new_password_confirm" required minlength="8" autocomplete="new-password">
+      <input class="input-medium" type="password" name="new_password_confirm" required minlength="8" autocomplete="new-password">
     </label>
     <button class="btn" type="submit">Change password</button>
   </form>
@@ -54,7 +54,7 @@
   <p>Deleting your account is permanent. All your data will be removed and your printers will be unowned.</p>
   <form method="post" action="/settings/delete-account" class="form-page" onsubmit="return confirm('Delete your account? This cannot be undone.')">
     <label>Confirm with your password
-      <input type="password" name="confirm_password" required autocomplete="current-password">
+      <input class="input-medium" type="password" name="confirm_password" required autocomplete="current-password">
     </label>
     <button type="submit" class="btn btn-danger">Delete my account</button>
   </form>
