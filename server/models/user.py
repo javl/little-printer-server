@@ -20,6 +20,7 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(64), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(256), nullable=True)
     recovery_code: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    recovery_code_generated_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
     api_key: Mapped[str | None] = mapped_column(String, nullable=True)
     print_history_amount: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 

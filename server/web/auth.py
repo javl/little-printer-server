@@ -1,5 +1,6 @@
 """Login, register, logout routes."""
 import copy
+from datetime import datetime
 import logging
 import secrets
 
@@ -104,6 +105,11 @@ async def recover_submit(
         flash(request, "No account with that username.")
         return templates.TemplateResponse(request, "recover.html", status_code=400)
 
+    last_recovery_code_time = user.recovery_code_generated_at or datetime.min
+    if (datetime.utcnow() - last_recovery_code_time).total_seconds() < 60:
+        flash(request, "A recovery code was recently generated for this account. Please wait a minute and try again.")
+        return templates.TemplateResponse(request, "recover.html", status_code=400)
+
     online_printer = next(
         (p for p in user.printers if registry.device_is_online(p.device_address)),
         None,
@@ -128,6 +134,7 @@ async def recover_submit(
     # If we got here, the print was successfully sent, so update the user's recovery code
     # but don't log the printing of this message as it contains the generated recovery code
     user.recovery_code = recovery_code
+    user.recovery_code_generated_at = datetime.utcnow()
     db.commit()
 
     flash(request, "Recovery code printed to your printer(s). Enter it below to recover your account.")
