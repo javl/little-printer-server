@@ -4,7 +4,7 @@ import base64
 import json
 import logging
 import datetime
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Request, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
@@ -85,8 +85,8 @@ async def api_print_by_keys(
     request: Request,
     print_keys: Annotated[list[str], Form()],
     username: Annotated[str, Form()] = "",
-    image: Annotated[UploadFile | None, File()] = None,
-    design_json: Annotated[str | None, Form()] = None,
+    image: Annotated[Optional[UploadFile], File()] = None,
+    design_json: Annotated[Optional[str], Form()] = None,
     db: Session = Depends(get_db),
 ):
     """Print via one or more print keys.

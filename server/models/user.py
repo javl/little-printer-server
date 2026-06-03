@@ -1,6 +1,7 @@
 import datetime
 import random
 import string
+from typing import Optional
 
 from sqlalchemy import Boolean, String, DateTime, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -18,10 +19,10 @@ class User(Base):
     username: Mapped[str] = mapped_column(String)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     display_name: Mapped[str] = mapped_column(String(64), nullable=False)
-    password_hash: Mapped[str | None] = mapped_column(String(256), nullable=True)
-    recovery_code: Mapped[str | None] = mapped_column(String(256), nullable=True)
-    recovery_code_generated_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
-    api_key: Mapped[str | None] = mapped_column(String, nullable=True)
+    password_hash: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    recovery_code: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    recovery_code_generated_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
+    api_key: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     print_history_amount: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     printers = relationship("Printer", secondary="printer_user", back_populates="users")

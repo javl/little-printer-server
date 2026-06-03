@@ -1,4 +1,6 @@
 """Shared dependencies and helpers for web routes."""
+from typing import Optional
+
 from fastapi import Request, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -15,7 +17,7 @@ _env = Environment(
 templates = Jinja2Templates(env=_env)
 
 
-def get_current_user(request: Request, db: Session) -> User | None:
+def get_current_user(request: Request, db: Session) -> Optional[User]:
     user_id = request.session.get("user_id")
     if user_id is None:
         return None
@@ -49,7 +51,7 @@ def flash(request: Request, message: str) -> None:
     messages.append(message)
 
 
-def get_api_key_user(request: Request, db: Session) -> User | None:
+def get_api_key_user(request: Request, db: Session) -> Optional[User]:
     api_key = request.query_params.get("api_key")
     if api_key:
         return db.query(User).filter_by(api_key=api_key).first()

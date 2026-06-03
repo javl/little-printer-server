@@ -10,7 +10,7 @@ import io
 import logging
 import math
 import os
-from typing import Any
+from typing import Any, Optional, Union
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -41,11 +41,11 @@ _FONT_NAMES: dict[tuple[str, bool], list[str]] = {
     ("monospace", True):   ["LiberationMono-Bold.ttf", "DejaVuSansMono-Bold.ttf", "courbd.ttf"],
 }
 
-_font_cache: dict[tuple[str, int, bool], ImageFont.FreeTypeFont | ImageFont.ImageFont] = {}
+_font_cache: dict[tuple[str, int, bool], Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]] = {}
 _warned_fallback = False
 
 
-def _find_font_path(names: list[str]) -> str | None:
+def _find_font_path(names: list[str]) -> Optional[str]:
     for name in names:
         for d in _FONT_DIRS:
             path = os.path.join(d, name)
@@ -54,7 +54,7 @@ def _find_font_path(names: list[str]) -> str | None:
     return None
 
 
-def _get_font(family: str, size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def _get_font(family: str, size: int, bold: bool = False) -> Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]:
     global _warned_fallback
     key = (family, size, bold)
     if key in _font_cache:
@@ -63,7 +63,7 @@ def _get_font(family: str, size: int, bold: bool = False) -> ImageFont.FreeTypeF
     names = _FONT_NAMES.get((family, bold)) or _FONT_NAMES.get((family, False)) or []
     path = _find_font_path(names)
 
-    font: ImageFont.FreeTypeFont | ImageFont.ImageFont
+    font: Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]
     if path:
         try:
             font = ImageFont.truetype(path, size)
@@ -192,7 +192,7 @@ def _block_height(draw: ImageDraw.ImageDraw, block: dict) -> int:
     return 0
 
 
-def _decode_data_url(src: str) -> Image.Image | None:
+def _decode_data_url(src: str) -> Optional[Image.Image]:
     try:
         if ',' not in src:
             return None

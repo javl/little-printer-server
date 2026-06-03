@@ -7,6 +7,7 @@ import datetime
 import json
 import logging
 from dataclasses import dataclass, field
+from typing import Optional
 
 from fastapi import WebSocket
 
@@ -74,12 +75,12 @@ def deregister(bridge_conn: BridgeConn) -> None:
         logger.info("Bridge %s disconnected", bridge_conn.address)
 
 
-def get(bridge_address: str) -> BridgeConn | None:
+def get(bridge_address: str) -> Optional[BridgeConn]:
     """Get the BridgeConn for a given bridge address."""
     return _bridges.get(bridge_address)
 
 
-def find_bridge_for_device(device_address: str) -> BridgeConn | None:
+def find_bridge_for_device(device_address: str) -> Optional[BridgeConn]:
     """Find the bridge that a printer device is connected to."""
     for bridge in _bridges.values():
         if device_address in bridge.connected_devices:
@@ -102,7 +103,7 @@ def clear_pending_key(device_address: str) -> None:
     _pending_key_bridges.pop(device_address, None)
 
 
-def find_bridge_for_key_install(device_address: str) -> BridgeConn | None:
+def find_bridge_for_key_install(device_address: str) -> Optional[BridgeConn]:
     """Find the bridge to send add_key to. Online device takes priority;
     falls back to the bridge that last received a join request from this device."""
     bridge = find_bridge_for_device(device_address)
