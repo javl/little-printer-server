@@ -1023,7 +1023,10 @@ li.led-state {
   .printer-cards {
     grid-template-columns: 1fr;
   }
-  .nav-links {
-    display: none;
+  .nav-right .nav-links {
+    display: none !important;
+  }
+  .nav-right .theme-toggle {
+    display: none !important;
   }
 }/*# sourceMappingURL=style.css.map */
