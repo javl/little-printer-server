@@ -1,4 +1,6 @@
 """Shared dependencies and helpers for web routes."""
+import hashlib
+import pathlib
 from typing import Optional
 
 from fastapi import Request, HTTPException
@@ -10,10 +12,18 @@ from sqlalchemy.orm import Session
 from server.models.user import User
 from server.config import settings
 
+
+def _css_hash() -> str:
+    """Compute a hash of the CSS file for cache busting."""
+    path = pathlib.Path("server/web/static/style.css")
+    return hashlib.md5(path.read_bytes()).hexdigest()[:8]
+
+
 _env = Environment(
     loader=FileSystemLoader("server/web/templates"),
     auto_reload=settings.DEBUG,
 )
+_env.globals["css_version"] = _css_hash()
 templates = Jinja2Templates(env=_env)
 
 
