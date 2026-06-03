@@ -28,7 +28,7 @@ class BridgeConn:
     async def send(self, msg: dict) -> None:
         """Send a message to the bridge."""
         logger.debug("→ bridge %s: %s", self.address, msg)
-        await self.websocket.send_text(json.dumps(msg))
+        await self.websocket.send_text(json.dumps(msg, separators=(',', ':')))
 
     def mark_alive(self, device_address: str) -> None:
         """Mark a device as alive (called when we receive a message from it)."""
