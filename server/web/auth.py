@@ -126,7 +126,7 @@ async def recover_submit(
     image = image_encoding.png_pipeline(design_renderer.render_blocks(blocks, username=username, recovery_code=recovery_code))
     # image.save("/tmp/recovery_print_debug.png")
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, online_printer.device_address, image, rotate_180=online_printer.rotate_180)
+    cmd = encoders.encode_print(print_id, online_printer.device_address, image, rotate_180=online_printer.rotate_180, cut_after_print=online_printer.cut_after_print)
     sent = await registry.send_to_device(online_printer.device_address, cmd)
     if not sent:
         flash(request, "Could not reach printer. Please try again.")

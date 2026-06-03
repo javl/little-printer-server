@@ -51,7 +51,7 @@ async def printkey_print(
         pixels_image = pixels_image.rotate(180)
 
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
         return JSONResponse({"status": "failed"}, status_code=503)

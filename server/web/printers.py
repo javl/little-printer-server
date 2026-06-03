@@ -240,7 +240,7 @@ async def claim_submit(
             buf = _io.BytesIO()
             welcome_image.save(buf, format="PNG")
             print_id = Message.get_next_print_id(db)
-            cmd = encoders.encode_print(print_id, printer.device_address, welcome_image, rotate_180=printer.rotate_180)
+            cmd = encoders.encode_print(print_id, printer.device_address, welcome_image, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
             sent = await registry.send_to_device(printer.device_address, cmd)
             if sent:
                 msg = Message(
@@ -420,6 +420,14 @@ async def toggle_rotate_180(printer_id: int, request: Request, db: Session = Dep
     db.commit()
     return RedirectResponse(f"/printer/{printer_id}", status_code=303)
 
+@router.post("/printer/{printer_id}/toggle_cut_after_print")
+async def toggle_cut_after_print(printer_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    printer.cut_after_print = not printer.cut_after_print
+    db.commit()
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
 
 @router.post("/printer/{printer_id}/remove")
 async def remove_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):
@@ -579,7 +587,7 @@ async def _send_print(request, db, printer, pixels_image, sender_name="", keep: 
     pixels_bytes = buf.getvalue()
 
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
 
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:

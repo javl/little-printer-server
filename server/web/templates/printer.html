@@ -123,6 +123,12 @@
   <small>Useful for some alternative printers</small>
 </form>
 
+<form method="POST" action="/printer/{{ printer.id }}/toggle_cut_after_print" class="form-check" style="margin-top:1rem;">
+  <input type="checkbox" id="cut_after_print" name="cut_after_print"{% if printer.cut_after_print %} checked{% endif %} onchange="this.form.submit()">
+  <label for="cut_after_print">Cut after print</label>
+  <small>Cut receipt after print if supported by printer (not supported by Little Printer)</small>
+</form>
+
 <div class="danger-zone" style="margin-top:2rem;">
   <h2>Remove printer</h2>
   <p>Removes this printer from your account and deletes all associated data.</p>

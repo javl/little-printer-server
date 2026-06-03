@@ -49,6 +49,7 @@ class Printer(Base):
     last_print_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
     allow_announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     rotate_180: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    cut_after_print: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     type: Mapped[str] = mapped_column(String, default="littleprinter")  # "littleprinter", "usb" or "fake"
 
     users = relationship("User", secondary=printer_user, back_populates="printers")
