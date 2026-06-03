@@ -1,4 +1,5 @@
 import datetime
+from typing import Optional
 
 from sqlalchemy import String, DateTime, Integer, ForeignKey, LargeBinary, select, func, delete
 from sqlalchemy.orm import Mapped, mapped_column, relationship, Session
@@ -17,8 +18,8 @@ class Message(Base):
     print_id: Mapped[int] = mapped_column(Integer, unique=True)
     sender_name: Mapped[str] = mapped_column(String, default="")
     target_printer_id: Mapped[int] = mapped_column(Integer, ForeignKey("printer.id"))
-    response_timestamp: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
-    failure_message: Mapped[str | None] = mapped_column(String, nullable=True)
+    response_timestamp: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
+    failure_message: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
     printer = relationship("Printer", back_populates="messages")
 

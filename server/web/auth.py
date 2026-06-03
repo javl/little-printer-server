@@ -3,6 +3,7 @@ import copy
 from datetime import datetime
 import logging
 import secrets
+from typing import Optional
 
 from fastapi import APIRouter, Request, Form, Depends
 from fastapi.responses import RedirectResponse, HTMLResponse
@@ -53,7 +54,7 @@ async def register_page(request: Request):
 @router.post("/register")
 async def register_submit(
     request: Request,
-    display_name: str | None = Form(None),
+    display_name: Optional[str] = Form(None),
     username: str = Form(...),
     password: str = Form(...),
     password_confirm: str = Form(...),

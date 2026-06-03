@@ -1,5 +1,6 @@
 import datetime
 import secrets
+from typing import Optional
 
 from sqlalchemy import Boolean, String, DateTime, Integer, ForeignKey, Table, Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -42,10 +43,10 @@ class Printer(Base):
     created: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     device_address: Mapped[str] = mapped_column(String, unique=True)
     hardware_xor: Mapped[int] = mapped_column(Integer)
-    name: Mapped[str | None] = mapped_column(String, nullable=True)
-    used_claim_code: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
+    name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    used_claim_code: Mapped[Optional[str]] = mapped_column(String, unique=True, nullable=True)
     times_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    last_print_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
+    last_print_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
     allow_announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     rotate_180: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     type: Mapped[str] = mapped_column(String, default="littleprinter")  # "littleprinter", "usb" or "fake"
@@ -87,7 +88,7 @@ class PrintKey(Base):
     label: Mapped[str] = mapped_column(String, default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     times_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    last_used: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
+    last_used: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
 
     printer = relationship("Printer", back_populates="print_keys")
     users = relationship("User", secondary="user_print_key", back_populates="added_print_keys")

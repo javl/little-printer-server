@@ -1,6 +1,7 @@
 """Tests for POST /api/v1/print endpoint."""
 import io
 import json
+from typing import Optional
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -75,7 +76,7 @@ def _png_bytes() -> bytes:
     return buf.getvalue()
 
 
-def _post_image(client, keys: list[str], username: str = "tester", png: bytes | None = None):
+def _post_image(client, keys: list[str], username: str = "tester", png: Optional[bytes] = None):
     files = [("image", ("test.png", png or _png_bytes(), "image/png"))]
     files += [("print_keys", (None, k)) for k in keys]
     files.append(("username", (None, username)))

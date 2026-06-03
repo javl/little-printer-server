@@ -41,9 +41,19 @@ def rle(lengths):
                 yield remainder
 
 
-def crop_384(im):
+def resize_384(im):
+    """ Resize the image to be at most 384 pixels wide, maintaining aspect ratio."""
+    w, h = im.size
+    if w > 384:
+        new_h = int(h * (384 / w))
+        im = im.resize((384, new_h), resample=Image.LANCZOS)
+    return im
+
+def crop(im):
+    """ Crop the image to be at most 384 pixels wide and 10000 pixels tall (multiple of 8) """
     w, h = im.size
     return im.crop((0, 0, 384, min(h, 10000)))
+
 
 
 def convert_to_1bit(im):
@@ -80,7 +90,8 @@ def png_pipeline(png_data) -> Image.Image:
         if isinstance(png_data, (bytes, bytearray)):
             png_data = io.BytesIO(png_data)
         image = Image.open(png_data).convert("RGBA")
-    image = crop_384(image)
+    image = resize_384(image)
+    image = crop(image)
     # Composite onto a white background so transparent areas become white
     # rather than black when converting to 1-bit.
     bg = Image.new("RGBA", image.size, (255, 255, 255, 255))
