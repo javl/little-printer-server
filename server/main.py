@@ -11,7 +11,7 @@ from server.models.user import User
 from server.models.hardware import Bridge, Printer, ClaimCode, PrintKey
 from server.models.messages import Message
 from server.protocol import handler, registry
-from server.web import about, auth, printers, api, printkey, design, personality, publications, api_info, esp_bridge, raspberry_pi_bridge, privacy
+from server.web import about, auth, printers, api, printkey, design, personality, publications, api_info, bridges, esp_bridge, raspberry_pi_bridge, privacy
 from server.web import settings as web_settings
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
@@ -33,6 +33,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router, prefix="/login")
     app.include_router(printers.router)
+    app.include_router(bridges.router)
     app.include_router(personality.router)
     app.include_router(web_settings.router)
     app.include_router(design.router)
