@@ -934,8 +934,11 @@ li.led-state {
   border: 1px solid var(--text-muted);
   flex-shrink: 0;
 }
-.led-icon.white-blinking {
-  animation: blink 1.63s infinite;
+.led-icon.white-blinking-searching {
+  animation: blink_searching 1.63s infinite linear;
+}
+.led-icon.white-blinking-printing {
+  animation: blink_printing 0.5s infinite linear;
 }
 .led-icon.white-solid {
   background: #fff;
@@ -947,7 +950,7 @@ li.led-state {
   background: #e20202;
 }
 
-@keyframes blink {
+@keyframes blink_searching {
   0%, 10% {
     background: #fff;
   }
@@ -958,6 +961,14 @@ li.led-state {
     background: #fff;
   }
   31%, 100% {
+    background: #6b6560;
+  }
+}
+@keyframes blink_printing {
+  0%, 15% {
+    background: #fff;
+  }
+  16%, 100% {
     background: #6b6560;
   }
 }
