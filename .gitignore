@@ -6,3 +6,4 @@ dist/
 *.sqlite
 .venv/
 venv/
+node_modules/
