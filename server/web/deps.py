@@ -62,7 +62,7 @@ def flash(request: Request, message: str) -> None:
 
 
 def get_api_key_user(request: Request, db: Session) -> Optional[User]:
-    api_key = request.query_params.get("api_key")
+    api_key = request.headers.get("X-Api-Key")
     if api_key:
         return db.query(User).filter_by(api_key=api_key).first()
     return None

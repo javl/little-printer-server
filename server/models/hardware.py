@@ -96,7 +96,7 @@ class PrintKey(Base):
 
     @staticmethod
     def generate_secret() -> str:
-        return secrets.token_hex(8)
+        return secrets.token_hex(16)  # 32 hex chars, 128 bits
 
     def __repr__(self) -> str:
         return f"PrintKey {self.secret[:8]}…"

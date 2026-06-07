@@ -265,6 +265,8 @@ async def claim_submit(
 async def printer_detail(printer_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
     printer, is_owner = _get_accessible_printer(printer_id, user.id, db)
+    if not is_owner:
+        return RedirectResponse(f"/printer/{printer_id}/print", status_code=303)
     Message.timeout_updates(db)
     messages = (
         db.query(Message)
@@ -274,9 +276,9 @@ async def printer_detail(printer_id: int, request: Request, db: Session = Depend
         .all()
     )
     return templates.TemplateResponse(request, "printer.html", {
-        "user": user, "printer": printer, "is_owner": is_owner,
+        "user": user, "printer": printer, "is_owner": True,
         "messages": messages, "is_online": registry.device_is_online(printer.device_address),
-        "key_is_active": is_owner or _user_has_active_key_access(printer_id, user.id, db),
+        "key_is_active": True,
     })
 
 
@@ -374,12 +376,8 @@ async def add_by_key_submit(
         .filter_by(secret=key_value)
         .first()
     )
-    if print_key is None:
-        flash(request, "Print key not found.")
-        return templates.TemplateResponse(request, "add_by_key.html", {"user": user, "key_value": key_value}, status_code=400)
-
-    if not print_key.is_active:
-        flash(request, "This print key has been disabled.")
+    if print_key is None or not print_key.is_active:
+        flash(request, "Print key not found or disabled.")
         return templates.TemplateResponse(request, "add_by_key.html", {"user": user, "key_value": key_value}, status_code=400)
 
     if _user_has_printer(print_key.printer, user.id):
@@ -464,10 +462,7 @@ async def reprint(
     printer_id: int, message_id: int, request: Request, db: Session = Depends(get_db)
 ):
     user = require_user(request, db)
-    printer, is_owner = _get_accessible_printer(printer_id, user.id, db)
-    if not is_owner and not _user_has_active_key_access(printer_id, user.id, db):
-        flash(request, "Your print key has been disabled.")
-        return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+    printer = _get_owned_printer(printer_id, user.id, db)
     msg = db.query(Message).filter_by(id=message_id, target_printer_id=printer.id).first()
     if msg is None:
         raise HTTPException(404)
@@ -479,7 +474,10 @@ async def reprint(
 # --- helpers ---
 
 def _get_accessible_printer(printer_id: int, user_id: int, db: Session) -> tuple[Printer, bool]:
-    """Returns (printer, is_owner). Raises 404 if user has no access at all."""
+    """Returns (printer, is_owner). Raises 404 if user has no access at all.
+
+    Key users only pass when their key is active — a disabled key is treated as no access.
+    """
     printer = (
         db.query(Printer)
         .join(Printer.users)
@@ -492,7 +490,11 @@ def _get_accessible_printer(printer_id: int, user_id: int, db: Session) -> tuple
         db.query(Printer)
         .join(PrintKey, PrintKey.printer_id == Printer.id)
         .join(user_print_key, user_print_key.c.print_key_id == PrintKey.id)
-        .filter(Printer.id == printer_id, user_print_key.c.user_id == user_id)
+        .filter(
+            Printer.id == printer_id,
+            user_print_key.c.user_id == user_id,
+            PrintKey.is_active == True,
+        )
         .first()
     )
     if printer:
