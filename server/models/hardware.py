@@ -55,6 +55,7 @@ class Printer(Base):
     users = relationship("User", secondary=printer_user, back_populates="printers")
     print_keys = relationship("PrintKey", back_populates="printer", cascade="all, delete-orphan")
     messages = relationship("Message", back_populates="printer", cascade="all, delete-orphan")
+    feed_subscriptions = relationship("FeedSubscription", back_populates="printer", cascade="all, delete-orphan")
 
     # TODO: check the usage of this field; might be odd to have on class?
     ownership = ""  # set to owned or shared via _get_accessible_printers()

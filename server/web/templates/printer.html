@@ -129,6 +129,24 @@
   <small>Cut receipt after print if supported by printer (not supported by Little Printer)</small>
 </form>
 
+<h2>Feed subscriptions</h2>
+{% if printer.feed_subscriptions %}
+<ul class="printer-list">
+  {% for sub in printer.feed_subscriptions %}
+  <li class="printer-row">
+    <a href="/feeds/{{ sub.feed.id }}" class="printer-name">{{ sub.feed.title }}</a>
+    <div class="printer-actions">
+      <form method="POST" action="/feeds/subscription/{{ sub.id }}/cancel" class="inline-form">
+        <button type="submit" class="btn btn-small btn-danger">Unsubscribe</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="note">No feed subscriptions. <a href="/feeds">Browse feeds</a> to subscribe this printer.</p>
+{% endif %}
+
 <div class="danger-zone" style="margin-top:2rem;">
   <h2>Remove printer</h2>
   <p>Removes this printer from your account and deletes all associated data.</p>
