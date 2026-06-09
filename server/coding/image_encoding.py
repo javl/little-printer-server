@@ -71,7 +71,10 @@ def rle_from_bw(bw_image):
     grouped = groupby(pixels)
     groups = [(k, _ilen(g)) for k, g in grouped]
 
-    if groups[0][0] == BLACK:
+    # getdata() on a mode "1" image yields ints (0/255), not WHITE/BLACK strs,
+    # so compare against 0. Decoder assumes the first run is white; if the image
+    # starts black, prepend a zero-length white run or the whole image inverts.
+    if groups[0][0] == 0:
         groups.insert(0, (WHITE, 0))
 
     lengths = [g[1] for g in groups]
