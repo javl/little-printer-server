@@ -159,6 +159,7 @@ async def design_print_image(
     request: Request,
     image: UploadFile = File(...),
     dither: str = Form("false"),
+    threshold: int = Form(128),
     no_face: str = Form("false"),
     printer_address: str = Form(""),
     db: Session = Depends(get_db),
@@ -177,7 +178,7 @@ async def design_print_image(
 
     image_data = await image.read()
     try:
-        pixels_image = image_encoding.png_pipeline(image_data, dither=dither == "true")
+        pixels_image = image_encoding.png_pipeline(image_data, dither=dither == "true", threshold=threshold)
     except Exception as e:
         return JSONResponse({"error": f"image error: {e}"}, status_code=400)
 
@@ -262,6 +263,7 @@ async def design_print_json(
     request: Request,
     blocks: str = Form(...),
     dither: str = Form("false"),
+    threshold: int = Form(128),
     no_face: str = Form("false"),
     printer_address: str = Form(""),
     db: Session = Depends(get_db),
@@ -286,7 +288,7 @@ async def design_print_json(
     printername = publication.title if publication else (targets[0].name or "")
     try:
         rgba = design_renderer.render_blocks(block_list, username=user.display_name or "", printername=printername)
-        pixels_image = image_encoding.png_pipeline(rgba, dither=dither == "true")
+        pixels_image = image_encoding.png_pipeline(rgba, dither=dither == "true", threshold=threshold)
     except Exception as exc:
         return JSONResponse({"error": f"render error: {exc}"}, status_code=400)
 

@@ -495,6 +495,12 @@
       <span class="toggle__label">Dither</span>
     </label>
 
+    <span id="threshold-control" title="Black/white cutoff: pixels darker than this become black" style="display:flex;align-items:center;gap:6px;font-family:var(--lp-font-mono);font-size:11px;color:var(--lp-ink);">
+      <span class="toggle__label">Threshold</span>
+      <input type="range" id="threshold-slider" min="0" max="255" value="128" style="width:90px;cursor:pointer;">
+      <span id="threshold-value" style="min-width:24px;text-align:right;">128</span>
+    </span>
+
     <span id="status-indicator">
       <span class="dt-printer-dot" id="status-dot"></span>
       <select id="printer-select" title="Select printer" style="border:1.5px solid var(--lp-faint);padding:5px 8px;background:transparent;font-family:var(--lp-font-mono);font-size:11px;color:var(--lp-ink);max-width:240px;cursor:pointer;"></select>
@@ -574,6 +580,7 @@ const state = {
   blocks: [],
   nextId: 1,
   dither: true,
+  threshold: 128,
   face: true,
 };
 
@@ -961,19 +968,25 @@ function blockHeight(ctx, block) {
   return 0;
 }
 
-function applyThreshold(imageData) {
+function applyThreshold(imageData, threshold) {
+  const t = threshold == null ? 128 : threshold;
   const d = imageData.data;
   for (let i = 0; i < d.length; i += 4) {
     const g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
-    const v = g < 128 ? 0 : 255;
+    const v = g < t ? 0 : 255;
     d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255;
   }
 }
 
-function applyDither(imageData) {
+function applyDither(imageData, threshold) {
+  const t = threshold == null ? 128 : threshold;
+  // Floyd-Steinberg conserves total ink, so shifting the per-pixel cutoff
+  // does nothing. Bias the luminance instead (matches server convert_to_1bit)
+  // and keep the comparison at the fixed 128 midpoint.
+  const shift = 128 - t;
   const w = imageData.width, h = imageData.height, d = imageData.data;
   const buf = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) buf[i] = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2];
+  for (let i = 0; i < w * h; i++) buf[i] = Math.max(0, Math.min(255, 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2] + shift));
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y*w+x, old = buf[i], nv = old < 128 ? 0 : 255, err = old - nv;
@@ -989,7 +1002,7 @@ function applyDither(imageData) {
   for (let i = 0; i < w*h; i++) { const v = Math.max(0, Math.min(255, Math.round(buf[i]))); d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; }
 }
 
-function drawBlocksOnCanvas(canvas, blocks, dither) {
+function drawBlocksOnCanvas(canvas, blocks, dither, threshold) {
   const ctx = canvas.getContext('2d');
   const heights = blocks.map(b => blockHeight(ctx, b));
   const totalH = heights.reduce((a, b) => a+b, 0);
@@ -1008,11 +1021,11 @@ function drawBlocksOnCanvas(canvas, blocks, dither) {
       else if (layout==='word') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; wrapText(ctx,block.text,maxW).forEach((l,li)=>ctx.fillText(l,x,y+PAD+li*block.fontSize*1.25)); }
       else if (layout==='fill') { const fs=getFillFontSize(ctx,block.text,block.fontFamily,block.bold,maxW); ctx.font=`${bw}${fs}px ${block.fontFamily}`; ctx.fillText(block.text,x,y+PAD); }
       else if (layout==='fill-word') { ctx.textAlign='left'; let ly=y+PAD; for(const word of block.text.trim().split(/\s+/)){const fs=getFillFontSize(ctx,word,block.fontFamily,block.bold,maxW); ctx.font=`${bw}${fs}px ${block.fontFamily}`; ctx.fillText(word,PAD,ly); ly+=fs+FILL_GAP;} }
-      const td=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(td); ctx.putImageData(td,0,y);
+      const td=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(td,threshold); ctx.putImageData(td,0,y);
     }
     if (block.type==='image' && block.imageEl && !block.tainted) {
       ctx.drawImage(block.imageEl,0,y,PRINT_WIDTH,h);
-      try { const id=ctx.getImageData(0,y,PRINT_WIDTH,h); dither?applyDither(id):applyThreshold(id); ctx.putImageData(id,0,y); } catch(_){}
+      try { const id=ctx.getImageData(0,y,PRINT_WIDTH,h); dither?applyDither(id,threshold):applyThreshold(id,threshold); ctx.putImageData(id,0,y); } catch(_){}
     }
     if (block.type==='border') {
       const bcy=y+h/2, t=block.thickness, lineLen=PRINT_WIDTH-PAD*2;
@@ -1020,7 +1033,7 @@ function drawBlocksOnCanvas(canvas, blocks, dither) {
       if (block.stroke==='dashed') { const dash=t*4, n=Math.max(2,Math.round((lineLen+t*2)/(dash+t*2))), gap=(lineLen-n*dash)/(n-1); ctx.setLineDash([dash,gap]); }
       else if (block.stroke==='dots') { ctx.lineCap='round'; const n=Math.max(2,Math.round(lineLen/(t*2.5))+1), gap=lineLen/(n-1); ctx.setLineDash([0,gap]); }
       ctx.beginPath(); ctx.moveTo(PAD,bcy); ctx.lineTo(PRINT_WIDTH-PAD,bcy); ctx.stroke(); ctx.restore();
-      const bd=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(bd); ctx.putImageData(bd,0,y);
+      const bd=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(bd,threshold); ctx.putImageData(bd,0,y);
     }
     y += h;
   });
@@ -1041,7 +1054,7 @@ function drawBlocksOnCanvas(canvas, blocks, dither) {
 
 function makeCleanCanvas() {
   const canvas=document.createElement('canvas'); canvas.width=PRINT_WIDTH;
-  drawBlocksOnCanvas(canvas,state.blocks.filter(b=>!(b.type==='image'&&b.tainted)),state.dither);
+  drawBlocksOnCanvas(canvas,state.blocks.filter(b=>!(b.type==='image'&&b.tainted)),state.dither,state.threshold);
   return canvas;
 }
 
@@ -1055,7 +1068,7 @@ function renderPreview() {
     ctx.fillText('Add blocks to see a preview',PRINT_WIDTH/2,100);
     updateJsonPanel(); return;
   }
-  drawBlocksOnCanvas(canvas,state.blocks,state.dither); updateJsonPanel();
+  drawBlocksOnCanvas(canvas,state.blocks,state.dither,state.threshold); updateJsonPanel();
 }
 
 async function pollStatus() {
@@ -1094,6 +1107,7 @@ async function printReceipt() {
     const fd=new FormData();
     fd.append('blocks',JSON.stringify(_blocksForBackend(state.blocks)));
     fd.append('dither',state.dither?'true':'false');
+    fd.append('threshold',String(state.threshold));
     fd.append('no_face',state.face?'false':'true');
     fd.append('printer_address',document.getElementById('printer-select').value);
     const res=await fetch('/design/print-json',{method:'POST',body:fd}), data=await res.json();
@@ -1210,6 +1224,11 @@ document.querySelectorAll('.dt-toggle').forEach(function(cb) {
 
 document.getElementById('face-toggle').onchange = function(e) { state.face = e.target.checked; };
 document.getElementById('dither-toggle').onchange = function(e) { state.dither = e.target.checked; renderPreview(); };
+document.getElementById('threshold-slider').oninput = function(e) {
+  state.threshold = parseInt(e.target.value, 10);
+  document.getElementById('threshold-value').textContent = state.threshold;
+  renderPreview();
+};
 
 // Pre-populate printer from URL param
 (function() {

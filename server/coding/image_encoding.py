@@ -60,8 +60,16 @@ def crop(im):
 
 
 
-def convert_to_1bit(im, dither=True):
-    return im.convert('1', dither=Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE)
+def convert_to_1bit(im, dither=True, threshold=128):
+    if not dither:
+        # Hard threshold: pixels darker than `threshold` become black.
+        return im.convert('L').point(lambda p: 255 if p >= threshold else 0).convert('1')
+    if threshold != 128:
+        # PIL's Floyd-Steinberg uses a fixed 128 midpoint, so bias the
+        # luminance to shift the effective cutoff before dithering.
+        shift = 128 - threshold
+        im = im.convert('L').point(lambda p: max(0, min(255, p + shift)))
+    return im.convert('1', dither=Image.Dither.FLOYDSTEINBERG)
 
 
 def rle_from_bw(bw_image):
@@ -89,7 +97,7 @@ def rle_from_bw(bw_image):
     return len(pixels), output
 
 
-def png_pipeline(png_data, dither=True) -> Image.Image:
+def png_pipeline(png_data, dither=True, threshold=128) -> Image.Image:
     """Convert PNG bytes, file-like, or PIL Image to a cropped 1-bit PIL image."""
     if isinstance(png_data, Image.Image):
         image = png_data.convert("RGBA")
@@ -103,4 +111,4 @@ def png_pipeline(png_data, dither=True) -> Image.Image:
     # rather than black when converting to 1-bit.
     bg = Image.new("RGBA", image.size, (255, 255, 255, 255))
     bg.paste(image, mask=image.split()[3])
-    return convert_to_1bit(bg, dither=dither)
+    return convert_to_1bit(bg, dither=dither, threshold=threshold)
