@@ -60,8 +60,8 @@ def crop(im):
 
 
 
-def convert_to_1bit(im):
-    return im.convert('1')
+def convert_to_1bit(im, dither=True):
+    return im.convert('1', dither=Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE)
 
 
 def rle_from_bw(bw_image):
@@ -89,7 +89,7 @@ def rle_from_bw(bw_image):
     return len(pixels), output
 
 
-def png_pipeline(png_data) -> Image.Image:
+def png_pipeline(png_data, dither=True) -> Image.Image:
     """Convert PNG bytes, file-like, or PIL Image to a cropped 1-bit PIL image."""
     if isinstance(png_data, Image.Image):
         image = png_data.convert("RGBA")
@@ -103,4 +103,4 @@ def png_pipeline(png_data) -> Image.Image:
     # rather than black when converting to 1-bit.
     bg = Image.new("RGBA", image.size, (255, 255, 255, 255))
     bg.paste(image, mask=image.split()[3])
-    return convert_to_1bit(bg)
+    return convert_to_1bit(bg, dither=dither)

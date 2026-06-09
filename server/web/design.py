@@ -177,7 +177,7 @@ async def design_print_image(
 
     image_data = await image.read()
     try:
-        pixels_image = image_encoding.png_pipeline(image_data)
+        pixels_image = image_encoding.png_pipeline(image_data, dither=dither == "true")
     except Exception as e:
         return JSONResponse({"error": f"image error: {e}"}, status_code=400)
 
@@ -286,7 +286,7 @@ async def design_print_json(
     printername = publication.title if publication else (targets[0].name or "")
     try:
         rgba = design_renderer.render_blocks(block_list, username=user.display_name or "", printername=printername)
-        pixels_image = image_encoding.png_pipeline(rgba)
+        pixels_image = image_encoding.png_pipeline(rgba, dither=dither == "true")
     except Exception as exc:
         return JSONResponse({"error": f"render error: {exc}"}, status_code=400)
 
