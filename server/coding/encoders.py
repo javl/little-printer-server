@@ -47,8 +47,12 @@ def encode_add_key(command_id: int, device_address: str, claim_code: str) -> dic
     }
 
 
-def encode_print(command_id: int, device_address: str, pixels, face: bool = True, rotate_180: bool = False, cut_after_print: bool = False) -> dict:
+def encode_print(command_id: int, device_address: str, pixels, face: bool = True, rotate_180: bool = False, cut_after_print: bool = False, print_margin: int = 0) -> dict:
     command = 0x1 if face else 0x11
+    # Faceless prints stick out hardly past the slot; pad blank rows at the end
+    # so the receipt feeds further out. Margin is ignored when a face is printed.
+    if not face and print_margin > 0:
+        pixels = image_encoding.pad_print_end(pixels, print_margin)
     payload = _payload_from_pixels(pixels)
     binary = _encode_printer_message(command, payload, command_id)
     return {

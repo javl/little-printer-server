@@ -129,6 +129,13 @@
   <small>Cut receipt after print if supported by printer (not supported by Little Printer)</small>
 </form>
 
+<form method="POST" action="/printer/{{ printer.id }}/set_print_margin" style="margin-top:1rem;">
+  <label for="print_margin">Print margin</label>
+  <input type="number" id="print_margin" name="print_margin" min="0" max="100" value="{{ printer.print_margin }}">
+  <button type="submit">Save</button>
+  <small>Extra blank pixels (0-200) fed after a print without a face, so the receipt sticks further out of the printer.</small>
+</form>
+
 <h2>Publication subscriptions</h2>
 {% if printer.publication_subscriptions %}
 <ul class="printer-list">

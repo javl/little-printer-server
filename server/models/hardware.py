@@ -50,6 +50,9 @@ class Printer(Base):
     allow_announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     rotate_180: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     cut_after_print: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Extra blank rows (0-200 px) fed after a faceless print so the receipt sticks
+    # further out of the printer. Only applied when printing without a face.
+    print_margin: Mapped[int] = mapped_column(Integer, default=40, nullable=False)
     type: Mapped[str] = mapped_column(String, default="littleprinter")  # "littleprinter", "usb" or "fake"
 
     users = relationship("User", secondary=printer_user, back_populates="printers")

@@ -453,6 +453,14 @@ async def toggle_cut_after_print(printer_id: int, request: Request, db: Session 
     db.commit()
     return RedirectResponse(f"/printer/{printer_id}", status_code=303)
 
+@router.post("/printer/{printer_id}/set_print_margin")
+async def set_print_margin(printer_id: int, request: Request, print_margin: int = Form(...), db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    printer = _get_owned_printer(printer_id, user.id, db)
+    printer.print_margin = max(0, min(200, print_margin))
+    db.commit()
+    return RedirectResponse(f"/printer/{printer_id}", status_code=303)
+
 
 @router.post("/printer/{printer_id}/remove")
 async def remove_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):

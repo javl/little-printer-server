@@ -183,7 +183,7 @@ async def design_print_image(
         return JSONResponse({"error": f"image error: {e}"}, status_code=400)
 
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=no_face != "true", rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=no_face != "true", rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print, print_margin=printer.print_margin)
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
         return JSONResponse({"error": "could not reach printer"}, status_code=503)
@@ -240,6 +240,7 @@ async def _send_to_printer(printer, pixels_image, *, no_face: str, sender_name: 
     cmd = encoders.encode_print(
         print_id, printer.device_address, pixels_image,
         face=no_face != "true", rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print,
+        print_margin=printer.print_margin,
     )
     sent = await registry.send_to_device(printer.device_address, cmd)
 

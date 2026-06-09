@@ -97,6 +97,25 @@ def rle_from_bw(bw_image):
     return len(pixels), output
 
 
+def pad_print_end(bw_image, rows):
+    """Append `rows` blank (white) rows that are fed out of the printer last.
+
+    rle_from_bw rotates the image 180 degrees, so the top rows of the PIL image
+    print last. Padding the top therefore advances the paper *after* the
+    content, pushing the receipt further out of the slot.
+
+    :param bw_image: A mode "1" PIL image.
+    :param rows: Number of blank rows to add (clamped to >= 0).
+    """
+    rows = max(0, int(rows))
+    if rows == 0:
+        return bw_image
+    w, h = bw_image.size
+    padded = Image.new("1", (w, h + rows), 255)  # white (mode "1" getdata yields 0/255)
+    padded.paste(bw_image, (0, rows))
+    return padded
+
+
 def png_pipeline(png_data, dither=True, threshold=128) -> Image.Image:
     """Convert PNG bytes, file-like, or PIL Image to a cropped 1-bit PIL image."""
     if isinstance(png_data, Image.Image):
