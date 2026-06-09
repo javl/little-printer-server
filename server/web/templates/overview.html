@@ -51,7 +51,7 @@
     <div class="printer-card__body">
       <div class="printer-card__header">
         <div class="printer-card__header-left">
-          <span class="label">Little Printer</span>
+          <span class="label">{{ printer.type }}</span>
           <h2 class="printer-card__name">{{ printer.name or printer.device_address }}</h2>
         </div>
         <div style="color:var(--lp-ink);flex:none;margin-left:8px">{{ printer_face() }}</div>

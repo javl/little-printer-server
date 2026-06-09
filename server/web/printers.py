@@ -571,7 +571,7 @@ def _get_owned_printers(user_id: int, db: Session) -> list[Printer]:
         .all()
     )
     for printer in printers:
-        printer.type = "owned"
+        printer.ownership = "owned"
     return printers
 
 
@@ -596,7 +596,7 @@ def _get_shared_keys(user_id: int, db: Session) -> list[PrintKey]:
         .all()
     )
     for printer in printers:
-        printer.type = "shared"
+        printer.ownership = "shared"
     return printers
 
 

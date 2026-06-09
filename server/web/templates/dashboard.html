@@ -64,7 +64,7 @@
   {% endfor %}
 
   {% for claim in pending_claims %}
-  <div class="printer-card printer-card-pending">
+  <div class="printer-card printer-card-pending p-3">
     <div class="printer-card-header">
       <span class="printer-card-name">{{ claim.name or claim.claim_code }}</span>
       <span class="status pending">Waiting for first connection</span>
