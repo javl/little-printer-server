@@ -66,7 +66,6 @@
     </div>
     <div class="lp-header__right">
       {% if request.session.get("user_id") and user %}
-      <span class="lp-avatar">{{ (user.display_name or user.username)[0]|upper }}</span>
       <span class="lp-username">{{ (user.display_name or user.username)|upper }}</span>
       <a href="/login/logout" class="lp-signout">Sign out</a>
       {% elif not request.session.get("user_id") %}

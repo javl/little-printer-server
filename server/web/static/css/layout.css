@@ -61,20 +61,6 @@ html, body {
   flex-shrink: 0;
 }
 
-.lp-avatar {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1.5px solid var(--lp-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--lp-ink);
-  flex: none;
-}
-
 .lp-username {
   color: var(--lp-ink);
   text-decoration: none;
@@ -356,8 +342,6 @@ html, body {
   .lp-header__right .lp-theme-btn {
     display: none;
   }
-
-  .lp-avatar { width: 26px; height: 26px; font-size: 11px; }
 
   .lp-sidebar {
     position: fixed;
