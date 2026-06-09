@@ -12,11 +12,34 @@ from sqlalchemy.orm import Session
 from server.models.user import User
 from server.config import settings
 
+NAV_ITEMS = [
+    {"id": "dashboard",    "label": "Dashboard",           "icon": "home",    "url": "/",             "active_prefixes": [], "require_auth": True},
+    {"id": "printers",     "label": "Printers",             "icon": "printer", "url": "/printers",     "active_prefixes": ["/printers", "/printer/", "/claim"], "require_auth": True},
+    {"id": "admin",        "label": "[admin] All printers", "icon": "list",    "url": "/printers/all", "active_prefixes": ["/printers/all", "/bridges/all"], "admin_only": True},
+    {"id": "feeds",        "label": "Feeds",                "icon": "book",    "url": "/feeds",        "active_prefixes": ["/feeds"], "require_auth": True},
+    {"id": "designer",     "label": "Receipt Designer",     "icon": "pencil",  "url": "/design",       "active_prefixes": ["/design"], "require_auth": True},
+    {"id": "publications", "label": "Publications",          "icon": "book",    "url": "/publications", "active_prefixes": ["/publications"]},
+    {"id": "api",          "label": "API Info",              "icon": "code",    "url": "/api-info",     "active_prefixes": ["/api-info"]},
+    {"id": "settings",     "label": "Settings",              "icon": "gear",    "url": "/settings",     "active_prefixes": ["/settings"], "require_auth": True},
+    {"id": "bridge",       "label": "ESP Bridge",            "icon": "chip",    "url": "/esp-bridge",   "active_prefixes": ["/esp-bridge", "/raspberry-pi-bridge"]},
+    {"id": "about",        "label": "About",                 "icon": "info",    "url": "/about",        "active_prefixes": ["/about"]},
+    {"id": "privacy",      "label": "Privacy",               "icon": "shield",  "url": "/privacy",      "active_prefixes": ["/privacy"]},
+]
+
 
 def _css_hash() -> str:
-    """Compute a hash of the CSS file for cache busting."""
-    path = pathlib.Path("server/web/static/style.css")
-    return hashlib.md5(path.read_bytes()).hexdigest()[:8]
+    """Compute a hash of all CSS files for cache busting."""
+    h = hashlib.md5()
+    css_dir = pathlib.Path("server/web/static/css")
+    for fname in ["tokens.css", "layout.css", "components.css"]:
+        p = css_dir / fname
+        if p.exists():
+            h.update(p.read_bytes())
+    # Also include old style.css for design_tool.html
+    old = pathlib.Path("server/web/static/style.css")
+    if old.exists():
+        h.update(old.read_bytes())
+    return h.hexdigest()[:8]
 
 
 _env = Environment(
@@ -24,6 +47,7 @@ _env = Environment(
     auto_reload=settings.DEBUG,
 )
 _env.globals["css_version"] = _css_hash()
+_env.globals["nav_items"] = NAV_ITEMS
 templates = Jinja2Templates(env=_env)
 
 

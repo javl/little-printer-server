@@ -1,8 +1,8 @@
-// Dark mode toggle
+// Dark mode toggle (currently no-op — design uses fixed light palette)
 (function() {
-  var btn = document.querySelectorAll('.theme-toggle-btn');
-  if (!btn) return;
-  btn.forEach(function(b) {
+  var btns = document.querySelectorAll('.theme-toggle-btn');
+  if (!btns.length) return;
+  btns.forEach(function(b) {
     b.addEventListener('click', function() {
       var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -33,10 +33,18 @@
     sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
   });
   overlay.addEventListener('click', closeSidebar);
-  sidebar.querySelectorAll('.sidebar-link').forEach(function(link) {
+  sidebar.querySelectorAll('.nav-item').forEach(function(link) {
     link.addEventListener('click', closeSidebar);
   });
 })();
+
+// Toggle switches (.toggle elements)
+document.querySelectorAll('.toggle').forEach(function(toggle) {
+  toggle.addEventListener('click', function() {
+    var track = toggle.querySelector('.toggle__track');
+    if (track) track.classList.toggle('toggle__track--on');
+  });
+});
 
 // Flash message dismiss
 document.querySelectorAll('.flash-dismiss').forEach(btn => {

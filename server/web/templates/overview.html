@@ -1,64 +1,188 @@
 {% extends "base.html" %}
-{% block title %}Your printers — Little Printer{% endblock %}
+{% block title %}Printers — Little Printer{% endblock %}
+
 {% block content %}
-<h1>Your printers</h1>
 
-{% if printers or shared_keys %}
-<ul class="printer-list">
-  {% for printer in printers %}
-  <li class="printer-row">
-    <div class="printer-name-container">
-      <a class="btn btn-primary printer-name" href="/printer/{{ printer.id }}">{{ printer.name or printer.device_address }}</a>
-    </div>
-    {# <span class="tag owner">Your printer</span> #}
-    <div class="printer-actions">
-      <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form">
-        <input type="text" name="name" value="{{ printer.name or '' }}" placeholder="Name" class="inline-input" oninput="this.nextElementSibling.disabled = !this.value.trim()">
-        <button type="submit" class="btn btn-small btn-secondary" {% if not printer.name %}disabled{% endif %}>Rename</button>
-      </form>
-      <form method="post" action="/printer/{{ printer.id }}/remove" class="inline-form" onsubmit="return confirm('Remove this printer?')">
-        <button type="submit" class="btn btn-small btn-danger">Remove</button>
-      </form>
-    </div>
-  </li>
-  {% endfor %}
-</ul>
-<h1>Linked printers' print keys</h1>
-{{ shared_keys|length }} printer{{ shared_keys|length != 1 and 's' or '' }} shared with you.
-<ul class="printer-list">
-  {% for key in shared_keys %}
-  <li class="printer-row">
-    <a href="/printer/{{ key.printer.id }}" class="btn-primary printer-name">{{ key.printer.name or key.printer.device_address }}</a>
-    <span class="tag shared">Print key</span>
-    <span class="status {% if key.is_active %}online{% else %}offline{% endif %}">
-      {% if key.is_active %}Key active{% else %}Key disabled{% endif %}
-    </span>
-  </li>
-  {% endfor %}
-</ul>
-{% endif %}
+{# ── Printer face SVG (reuse from base) — needed inline in cards #}
+{% macro printer_face_sm() %}
+<svg width="26" height="24" viewBox="0 0 44 40" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <path d="M14 7 L14 2 Q14 1 15 1 L29 1 Q30 1 30 2 L30 7" stroke-linecap="round"/>
+  <rect x="4" y="7" width="36" height="30" rx="7"/>
+  <line x1="13" y1="13" x2="31" y2="13" stroke-linecap="round"/>
+  <circle cx="16" cy="23" r="2.4" fill="currentColor" stroke="none"/>
+  <circle cx="28" cy="23" r="2.4" fill="currentColor" stroke="none"/>
+  <path d="M16 29 Q22 33 28 29" stroke-linecap="round"/>
+</svg>
+{% endmacro %}
 
-{% if pending_claims %}
-<h2>Pending claims</h2>
-<ul class="printer-list">
-  {% for claim in pending_claims %}
-  <li class="printer-row">
-    <span class="printer-name">{{ claim.name or claim.claim_code }}</span>
-    <span class="status pending">Pending first connection</span>
-    <div class="printer-actions">
-      <a href="/claim/{{ claim.id }}/delete" class="btn btn-small btn-danger" onclick="return confirm('Remove this pending claim?')">Remove</a>
-    </div>
-  </li>
-  {% endfor %}
-</ul>
-{% endif %}
+{% macro copy_icon() %}
+<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none">
+  <path d="M7 7h8v9H7zM5 13H4V4h9v1"/>
+</svg>
+{% endmacro %}
 
-{% if not printers and not shared_keys and not pending_claims %}
-<p>No printers yet.</p>
-{% endif %}
+{% macro key_icon() %}
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none">
+  <path d="M12.5 4a3.5 3.5 0 1 0-3.2 4.9L4 14.2V17h2.8l.6-.6.7-1.4 1.5-.2.2-1.5 1.4-.2A3.5 3.5 0 0 0 12.5 4z"/>
+</svg>
+{% endmacro %}
 
-<div class="btn-row">
-  <a href="/claim" class="btn">Claim a printer!</a>
-  <a href="/printers/add-by-key" class="btn btn-secondary">Add by print key</a>
+{# ── Page header ────────────────────────────────────────── #}
+<div class="lp-page-header">
+  <div>
+    <p class="lp-breadcrumb">Receipts ▸ Devices</p>
+    <h1 class="lp-page-title">Your printers</h1>
+  </div>
+  <div class="lp-page-stats">
+    <div><b>{{ printers|length }}</b> OWNED</div>
+    <div><b>{{ online|length if online is defined else 0 }}</b> ONLINE</div>
+  </div>
 </div>
+
+{# ── Printer grid ────────────────────────────────────────── #}
+<div class="printer-grid">
+
+  {% for printer in printers %}
+  {% set is_online = online is defined and printer.device_address in online %}
+  <div class="printer-card">
+    <div class="printer-card__body">
+      <div class="printer-card__header">
+        <div class="printer-card__header-left">
+          <span class="label">Little Printer</span>
+          <h2 class="printer-card__name">{{ printer.name or printer.device_address }}</h2>
+        </div>
+        <div style="color:var(--lp-ink);flex:none;margin-left:8px">{{ printer_face_sm() }}</div>
+      </div>
+
+      <hr class="dashed-rule">
+
+      <div class="printer-card__meta">
+        <div class="printer-card__meta-row">
+          <span class="label" style="color:var(--lp-ink)">Status</span>
+          <span class="status-badge{% if is_online %} status-badge--online{% endif %}">
+            <span class="status-dot"></span>
+            {{ 'Online' if is_online else 'Offline' }}
+          </span>
+        </div>
+        <div class="leader-row">
+          <span class="leader-key">Last print</span>
+          <span class="leader-dots"></span>
+          <strong class="leader-value">
+            {% if printer.last_print_at %}{{ printer.last_print_at.strftime('%d %b, %H:%M') }}{% else %}—{% endif %}
+          </strong>
+        </div>
+        <div class="leader-row">
+          <span class="leader-key">Prints</span>
+          <span class="leader-dots"></span>
+          <strong class="leader-value">{{ printer.times_used }}</strong>
+        </div>
+      </div>
+
+      <div class="printer-card__code" data-copy="{{ printer.used_claim_code or printer.device_address }}" title="Click to copy">
+        <span>{{ printer.used_claim_code or printer.device_address }}</span>
+        {{ copy_icon() }}
+      </div>
+
+      <div class="printer-card__actions">
+        <a href="/design?printer={{ printer.device_address }}" class="btn btn--primary btn--small btn--full">Design →</a>
+        <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form" style="flex:none">
+          <button type="submit" class="btn btn--small" onclick="return promptRename(this, '{{ (printer.name or '')|e }}')">Rename</button>
+          <input type="hidden" name="name" id="rename-input-{{ printer.id }}" value="{{ printer.name or '' }}">
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% for claim in pending_claims %}
+  <div class="printer-card">
+    <div class="printer-card__body">
+      <div class="printer-card__header">
+        <div class="printer-card__header-left">
+          <span class="label">Pending claim</span>
+          <h2 class="printer-card__name">{{ claim.name or claim.claim_code }}</h2>
+        </div>
+        <div style="color:var(--lp-dot);flex:none;margin-left:8px">{{ printer_face_sm() }}</div>
+      </div>
+      <hr class="dashed-rule">
+      <div class="printer-card__meta">
+        <div class="printer-card__meta-row">
+          <span class="label" style="color:var(--lp-ink)">Status</span>
+          <span class="status-badge">
+            <span class="status-dot"></span>Waiting
+          </span>
+        </div>
+      </div>
+      <p class="note" style="margin-top:10px;font-size:11.5px">Will appear online after first connection.</p>
+      <div class="printer-card__actions">
+        <a href="/claim/{{ claim.id }}/delete" class="btn btn--small"
+           onclick="return confirm('Remove this pending claim?')" style="color:var(--lp-danger);border-color:var(--lp-danger)">Remove</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {# ── Claim tile ─────────────────────────────────────────── #}
+  <div class="claim-tile">
+    <div class="claim-tile__icon">{{ printer_face_sm() }}</div>
+    <div class="claim-tile__title">Claim a printer</div>
+    <p class="claim-tile__desc">Print a claim code from your device, then enter it here to pair.</p>
+    <div class="claim-tile__actions">
+      <a href="/claim" class="btn btn--primary btn--small btn--full">+ Enter claim code</a>
+      <a href="/printers/add-by-key" class="btn btn--small btn--full">Add by print key</a>
+    </div>
+  </div>
+
+</div>{# /printer-grid #}
+
+{# ── Shared with you ─────────────────────────────────────── #}
+{% if shared_keys %}
+<div class="lp-section-header">
+  <h2 class="lp-section-title">Shared with you</h2>
+  <span class="lp-section-leader"></span>
+  <span class="lp-section-count">{{ shared_keys|length }} print key{{ 's' if shared_keys|length != 1 }}</span>
+</div>
+
+{% for key in shared_keys %}
+{% set is_online = online is defined and key.printer.device_address in online %}
+<div class="shared-row">
+  <div style="color:var(--lp-ink);flex:none">{{ key_icon() }}</div>
+  <div class="shared-row__info">
+    <div class="shared-row__name">{{ key.printer.name or key.printer.device_address }}</div>
+    <div class="shared-row__sub">key {{ key.secret[:8] }}… · {% if key.is_active %}active{% else %}disabled{% endif %}</div>
+  </div>
+  <span class="status-badge{% if is_online %} status-badge--online{% endif %}">
+    <span class="status-dot"></span>{{ 'Online' if is_online else 'Offline' }}
+  </span>
+  <div class="shared-row__actions">
+    <a href="/design?printer={{ key.printer.device_address }}" class="btn btn--small">Design →</a>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<script>
+function promptRename(btn, current) {
+  var name = prompt('Rename printer:', current);
+  if (name === null) return false;
+  var form = btn.closest('form');
+  form.querySelector('input[type=hidden]').value = name;
+  return true;
+}
+// Copy code on card click
+document.querySelectorAll('.printer-card__code[data-copy]').forEach(function(el) {
+  el.addEventListener('click', function() {
+    var text = el.dataset.copy;
+    navigator.clipboard.writeText(text).then(function() {
+      var span = el.querySelector('span');
+      var orig = span.textContent;
+      span.textContent = 'COPIED';
+      setTimeout(function() { span.textContent = orig; }, 1500);
+    });
+  });
+});
+</script>
 {% endblock %}

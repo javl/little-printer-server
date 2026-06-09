@@ -8,201 +8,152 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png">
   <link rel="manifest" href="/static/favicons/site.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v={{ css_version }}">
-  <script>
-    (function(){var t=localStorage.getItem('theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/tokens.css?v={{ css_version }}">
+  <link rel="stylesheet" href="/static/css/layout.css?v={{ css_version }}">
+  <link rel="stylesheet" href="/static/css/components.css?v={{ css_version }}">
+  {% block extra_styles %}{% endblock %}
   <script src="/static/app.js" defer></script>
 </head>
-<body>
-<nav class="top-nav">
-  <a href="/" class="brand">
-  <img src="/static/face.svg" height="32" alt="Little Printer logo" class="logo">
-  Little Printer
-  </a>
-  <div class="nav-right">
-    <div class="nav-links">
-      {% if request.session.get("user_id") %}
-        {% if user %} <a href="/settings">{{ user.display_name or user.username }}</a> {% endif %}
-        <a href="/login/logout">Sign out</a>
-      {% else %}
-        {# <a href="/about">About</a> #}
-        {# <a href="/privacy">Privacy</a> #}
-        <a href="/login">Sign in</a>
-        <a href="/login/register">Register</a>
+
+{#— Icon macro — #}
+{% macro icon(name, size=17, stroke=1.7) %}
+{% set paths = {
+  'home':    'M3 9.5 10 3l7 6.5M5 8.5V17h10V8.5',
+  'printer': 'M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z',
+  'list':    'M7 5h10M7 10h10M7 15h10M3.2 5h.01M3.2 10h.01M3.2 15h.01',
+  'pencil':  'M13.5 3.5l3 3L7 16l-3.5.5L4 13zM12 5l3 3',
+  'book':    'M4 4h7a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H4zM16 4h-1a2 2 0 0 0-2 2v9a2 2 0 0 1 2-2h1z',
+  'code':    'M7 6l-4 4 4 4M13 6l4 4-4 4',
+  'gear':    'M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4',
+  'chip':    'M6 6h8v8H6zM8.5 8.5h3v3h-3zM8 3v2M12 3v2M8 15v2M12 15v2M3 8h2M3 12h2M15 8h2M15 12h2',
+  'info':    'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 9v4.5M10 6.6h.01',
+  'shield':  'M10 3l6 2.2V10c0 4-2.7 6-6 7-3.3-1-6-3-6-7V5.2z',
+  'key':     'M12.5 4a3.5 3.5 0 1 0-3.2 4.9L4 14.2V17h2.8l.6-.6.7-1.4 1.5-.2.2-1.5 1.4-.2A3.5 3.5 0 0 0 12.5 4z',
+  'plus':    'M10 4v12M4 10h12',
+  'moon':    'M16 11.5A6 6 0 1 1 8.5 4 4.8 4.8 0 0 0 16 11.5z',
+  'menu':    'M3 5h14M3 10h14M3 15h14',
+  'rss':     'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16',
+} %}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 20 20" fill="none"
+     stroke="currentColor" stroke-width="{{ stroke }}" stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="true" style="display:block;flex:none"><path d="{{ paths.get(name, '') }}"/></svg>
+{% endmacro %}
+
+{#— Printer face SVG —#}
+{% macro printer_face(size=26) %}
+<svg width="{{ size }}" height="{{ (size * 40 / 44)|round|int }}" viewBox="0 0 44 40" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <path d="M14 7 L14 2 Q14 1 15 1 L29 1 Q30 1 30 2 L30 7" stroke-linecap="round"/>
+  <rect x="4" y="7" width="36" height="30" rx="7"/>
+  <line x1="13" y1="13" x2="31" y2="13" stroke-linecap="round"/>
+  <circle cx="16" cy="23" r="2.4" fill="currentColor" stroke="none"/>
+  <circle cx="28" cy="23" r="2.4" fill="currentColor" stroke="none"/>
+  <path d="M16 29 Q22 33 28 29" stroke-linecap="round"/>
+</svg>
+{% endmacro %}
+
+<body class="lp-app">
+
+  {# ── HEADER ──────────────────────────────────────────────── #}
+  <header class="lp-header">
+    <div class="lp-header__left">
+      <button class="lp-hamburger" id="nav-hamburger" aria-label="Open menu" aria-expanded="false">
+        {{ icon('menu', 22, 2) }}
+      </button>
+      <a href="/" style="display:inline-flex;align-items:center;color:var(--lp-ink);text-decoration:none">
+        {{ printer_face(26) }}
+      </a>
+      <span class="lp-wordmark">Little&nbsp;Printer</span>
+    </div>
+    <div class="lp-header__right">
+      {% if request.session.get("user_id") and user %}
+      <span class="lp-avatar">{{ (user.display_name or user.username)[0]|upper }}</span>
+      <span class="lp-username">{{ (user.display_name or user.username)|upper }}</span>
+      <a href="/login/logout" class="lp-signout">Sign out</a>
+      {% elif not request.session.get("user_id") %}
+      <a href="/login" class="lp-signout">Sign in</a>
+      <a href="/login/register" class="lp-signout">Register</a>
       {% endif %}
+      <button class="lp-theme-btn theme-toggle-btn" aria-label="Toggle dark mode">
+        {{ icon('moon', 17) }}
+      </button>
     </div>
-    <button class="theme-toggle theme-toggle-btn" aria-label="Toggle dark mode">
-      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-      </svg>
-      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-      </svg>
-    </button>
-  </div>
-  <button class="nav-hamburger" id="nav-hamburger" aria-label="Open menu" aria-expanded="false">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-    </svg>
-  </button>
-</nav>
+  </header>
 
-<div class="page-wrapper">
+  {# ── BODY ─────────────────────────────────────────────────── #}
+  <div class="lp-body">
 
-  <div class="sidebar-overlay" id="sidebar-overlay"></div>
-  {% set path = request.url.path %}
-  <aside class="sidebar" id="sidebar">
-    <nav class="sidebar-nav">
-      <div>
-        {% if request.session.get("user_id") %}
-        <a href="/" class="sidebar-link{% if path == '/' %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-          </svg>
-          Dashboard
-        </a>
-        <a href="/printers" class="sidebar-link{% if path == '/printers' or path.startswith('/printer/') or path == '/claim' %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
-          </svg>
-          Printers
-        </a>
-        {% endif %}
-        {% if user and user.is_admin %}
-        <a href="/printers/all" class="sidebar-link{% if path == '/printers/all' %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/>
-          </svg>
-          [admin] All printers
-        </a>
-        <a href="/bridges/all" class="sidebar-link{% if path == '/bridges/all' %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/>
-          </svg>
-          [admin] All bridges
-        </a>
-        {% endif %}
-        {% if request.session.get("user_id") %}
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-        <a href="/feeds" class="sidebar-link{% if path.startswith('/feeds') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1" fill="currentColor" stroke="none"/>
-          </svg>
-          Feeds
-        </a>
-        <a href="/design" class="sidebar-link{% if path.startswith('/design') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-          </svg>
-          Receipt Designer
-        </a>
-        {% endif %}
-
-        <a href="/publications" class="sidebar-link{% if path.startswith('/publications') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="3" width="16" height="18" rx="2"/>
-            <line x1="8" y1="8" x2="16" y2="8"/>
-            <line x1="8" y1="12" x2="16" y2="12"/>
-            <line x1="8" y1="16" x2="13" y2="16"/>
-          </svg>
-          Publications
-        </a>
-        <a href="/api-info" class="sidebar-link{% if path.startswith('/api-info') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 18l6-6-6-6"/>
-            <path d="M8 6l-6 6 6 6"/>
-            <line x1="14" y1="4" x2="10" y2="20"/>
-          </svg>
-          API Info
-        </a>
-        {% if request.session.get("user_id") %}
-        <a href="/settings" class="sidebar-link{% if path.startswith('/settings') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          Settings
-        </a>
-        {% endif %}
-        <a href="/raspberry-pi-bridge" class="sidebar-link{% if path.startswith('/raspberry-pi-bridge') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="14" r="5"/>
-            <circle cx="9" cy="13" r="0.8" fill="currentColor" stroke="none"/>
-            <circle cx="15" cy="13" r="0.8" fill="currentColor" stroke="none"/>
-            <path d="M10 16h4"/>
-            <path d="M10 6l2 2 2-2"/>
-            <path d="M12 8v1"/>
-          </svg>
-          Raspberry Pi Bridge
-        </a>
-        <a href="/esp-bridge" class="sidebar-link{% if path.startswith('/esp-bridge') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="7" width="20" height="10" rx="2"/>
-            <path d="M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/>
-            <circle cx="12" cy="12" r="1" fill="currentColor"/>
-            <path d="M8 12h1m6 0h1"/>
-          </svg>
-          ESP Bridge
-        </a>
-        <a href="/about" class="sidebar-link{% if path.startswith('/about') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="16" x2="12" y2="12"/>
-            <line x1="12" y1="8" x2="12.01" y2="8"/>
-          </svg>
-          About
-        </a>
-        <a href="/privacy" class="sidebar-link{% if path.startswith('/privacy') %} active{% endif %}">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 1L3 5v6c0 5.55 4.05 10.74 9 12 4.95-1.26 9-6.45 9-12V5l-9-4z"/>
-          </svg>
-          Privacy
-        </a>
-        {% if request.session.get("user_id") %}
-        <a href="/logout" class="sidebar-link hide-mobile">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
-          Sign Out
-        </a>
-        {% endif %}
-
-        <a href="#" class="sidebar-link hide-mobile theme-toggle theme-toggle-btn">
-          <svg class="sidebar-icon icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-          <svg class="sidebar-icon icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-          </svg>
-          Toggle Mode
-        </a>
+    {# ── SIDEBAR ──────────────────────────────────────────── #}
+    {% set path = request.url.path %}
+    <nav class="lp-sidebar" id="sidebar">
+      <div class="lp-sidebar__label">Menu</div>
+      <div class="lp-sidebar__nav">
+        {% for item in nav_items %}
+          {% if not (item.get('require_auth') and not request.session.get("user_id")) and not (item.get('admin_only') and not (user and user.is_admin)) %}
+            {% set ns = namespace(active=false) %}
+            {% if path == '/' and item.url == '/' %}{% set ns.active = true %}
+            {% elif item.url != '/' and path.startswith(item.url) %}{% set ns.active = true %}
+            {% else %}
+              {% for prefix in item.get('active_prefixes', []) %}
+                {% if path.startswith(prefix) %}{% set ns.active = true %}{% endif %}
+              {% endfor %}
+            {% endif %}
+          <a href="{{ item.url }}" class="nav-item{% if ns.active %} nav-item--active{% endif %}">
+            {{ icon(item.icon, 17, 1.7) }}
+            <span>{{ item.label }}</span>
+          </a>
+          {% endif %}
+        {% endfor %}
       </div>
-      <div class="sidebar-support">
-        <a href="https://github.com/sponsors/javl" target="_blank"><img src="https://img.shields.io/badge/_-sponsor_on_Github-blue?logo=github" alt="Github Sponsor"></a>
-        <a href="https://www.buymeacoffee.com/javl" target="_blank"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-orange?logo=buymeacoffee" alt="Buy Me a Coffee"></a>
-    </div>
+      <div class="lp-sidebar__footer">
+        <span>v1.0.1</span>
+        <a href="https://github.com/sponsors/javl" target="_blank">♥ SPONSOR</a>
+      </div>
     </nav>
-  </aside>
-  <main class="with-sidebar">
-    {% for msg in request.session.pop("flash", []) %}
-    <div class="flash">
-      <span>{{ msg }}</span>
-      <button class="flash-dismiss" aria-label="Dismiss">×</button>
-    </div>
+
+    {# ── MAIN ─────────────────────────────────────────────── #}
+    <main class="lp-main {% block main_class %}{% endblock %}">
+      {% for msg in request.session.pop("flash", []) %}
+      <div class="flash">
+        <span>{{ msg }}</span>
+        <button class="flash-dismiss" aria-label="Dismiss">×</button>
+      </div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+
+  </div>{# /lp-body #}
+
+  {# Mobile bottom nav #}
+  <nav class="lp-bottom-nav">
+    {% set path = request.url.path %}
+    {% for item in [
+      {'url': '/',         'icon': 'home',    'active': path == '/'},
+      {'url': '/printers', 'icon': 'printer', 'active': path.startswith('/printers') or path.startswith('/printer/')},
+      {'url': '/design',   'icon': 'pencil',  'active': path.startswith('/design')},
+      {'url': '/settings', 'icon': 'gear',    'active': path.startswith('/settings')},
+    ] %}
+    <a href="{{ item.url }}" class="lp-bottom-nav__item{% if item.active %} active{% endif %}">
+      {{ icon(item.icon, 20, 1.6 if not item.active else 2) }}
+      <span class="lp-bottom-nav__dot"></span>
+    </a>
     {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
-</div>
-<script>
-(function() {
-  var m = location.pathname.match(/^\/printer\/(\d+)/);
-  if (m) {
-    var link = document.getElementById('personality-nav-link');
-    if (link) link.href = '/printer/' + m[1] + '/personality';
-  }
-})();
-</script>
+  </nav>
+
+  <script>
+  (function() {
+    var m = location.pathname.match(/^\/printer\/(\d+)/);
+    if (m) {
+      var link = document.getElementById('personality-nav-link');
+      if (link) link.href = '/printer/' + m[1] + '/personality';
+    }
+  })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

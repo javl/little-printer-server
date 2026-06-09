@@ -1,0 +1,44 @@
+/* Little Printer — Design Tokens */
+
+:root {
+  /* ── Colors ─────────────────────────────────────────── */
+  --lp-paper:   #ECEDEF;
+  --lp-panel:   #F7F8F9;
+  --lp-card:    #FFFFFF;
+  --lp-ink:     #15171B;
+  --lp-sub:     #646A74;
+  --lp-faint:   #DCDFE3;
+  --lp-dot:     #A6ABB4;
+  --lp-blue:    #3a87b8;
+  --lp-danger:  #c0392b;
+  --lp-success: #2d7d46;
+
+  /* ── Typography ─────────────────────────────────────── */
+  --lp-font-sans:  'Hanken Grotesk', system-ui, sans-serif;
+  --lp-font-disp:  'Space Grotesk',  system-ui, sans-serif;
+  --lp-font-mono:  'Space Mono',     monospace;
+
+  /* ── Font sizes ─────────────────────────────────────── */
+  --lp-text-xs:   9px;
+  --lp-text-sm:   10.5px;
+  --lp-text-base: 11.5px;
+  --lp-text-md:   13px;
+  --lp-text-lg:   15px;
+  --lp-text-xl:   19px;
+  --lp-text-2xl:  24px;
+  --lp-text-3xl:  38px;
+
+  /* ── Shape ───────────────────────────────────────────── */
+  --lp-radius-sm:   2px;
+  --lp-radius-pill: 9px;
+
+  /* ── Shadows ─────────────────────────────────────────── */
+  --lp-shadow-card: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.04);
+  --lp-shadow-row:  0 1px 2px rgba(0,0,0,.08);
+
+  /* ── Layout ──────────────────────────────────────────── */
+  --lp-header-h:   58px;
+  --lp-sidebar-w:  232px;
+  --lp-content-px: 36px;
+  --lp-content-py: 30px;
+}

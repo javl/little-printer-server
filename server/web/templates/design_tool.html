@@ -1,444 +1,516 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Design Tool — Little Printer</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png">
-  <link rel="manifest" href="/static/favicons/site.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v={{ css_version }}">
-  <script>
-    (function(){var t=localStorage.getItem('theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();
-  </script>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+{% extends "base.html" %}
+{% block title %}Receipt Designer — Little Printer{% endblock %}
+{% block main_class %}lp-main--designer{% endblock %}
 
-    body {
-      font-size: 14px;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-      color: var(--text);
-    }
+{% block extra_styles %}
+<style>
+  /* ── Designer toolbar ── */
+  #designer-toolbar {
+    height: 54px;
+    flex: none;
+    background: var(--lp-paper);
+    border-bottom: 2px dashed var(--lp-ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    gap: 14px;
+  }
+  .dt-left { display: flex; align-items: center; gap: 14px; }
+  .dt-back {
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--lp-sub);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .dt-back:hover { color: var(--lp-ink); text-decoration: none; }
+  .dt-sep { width: 1px; height: 22px; background: var(--lp-faint); flex: none; }
+  .dt-title {
+    font-family: var(--lp-font-disp);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--lp-ink);
+  }
+  .dt-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+  }
+  .dt-printer-sel {
+    border: 1.5px solid var(--lp-faint);
+    padding: 6px 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    color: var(--lp-ink);
+    cursor: pointer;
+    min-width: 100px;
+  }
+  .dt-printer-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--lp-ink); flex: none; }
+  .dt-printer-dot.online { background: var(--lp-blue); border-color: var(--lp-blue); }
+  #status-indicator { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--lp-sub); }
+  #printer-select {
+    border: 1.5px solid var(--lp-faint);
+    padding: 6px 9px;
+    background: transparent;
+    color: var(--lp-ink);
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    max-width: 200px;
+  }
+  #printer-select:focus { outline: 2px solid var(--lp-blue); }
 
-    /* ── Toolbar ── */
-    #toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px;
-      height: 52px;
-      background: var(--nav-bg);
-      color: #fff;
-      flex-shrink: 0;
-      gap: 16px;
-    }
-    .toolbar-left { display: flex; align-items: center; gap: 12px; }
-    .back-link {
-      color: rgba(255,255,255,0.75);
-      text-decoration: none;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      transition: color 0.1s;
-    }
-    .back-link:hover { color: #fff; }
-    .toolbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.25); }
-    .title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  /* ── Main layout ── */
+  #main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
 
-    .toolbar-right { display: flex; align-items: center; gap: 10px; }
+  /* ── Editor panel ── */
+  #editor-panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--lp-panel);
+    border-right: 2px dashed var(--lp-ink);
+  }
+  #editor-panel-label {
+    font-family: var(--lp-font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lp-sub);
+    padding: 14px 18px 8px;
+    flex: none;
+  }
+  #blocks-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .empty-hint {
+    color: var(--lp-dot);
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    text-align: center;
+    padding: 32px 16px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+  }
+  #add-bar {
+    padding: 10px 12px;
+    border-top: 1.5px dashed var(--lp-faint);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .add-btn {
+    flex: 1;
+    padding: 8px;
+    border: 1.5px dashed var(--lp-faint);
+    background: var(--lp-card);
+    cursor: pointer;
+    font-family: var(--lp-font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--lp-sub);
+    border-radius: var(--lp-radius-sm);
+  }
+  .add-btn:hover { background: var(--lp-faint); color: var(--lp-ink); }
 
-    #status-indicator { display: flex; align-items: center; gap: 5px; font-size: 12px; color: rgba(255,255,255,0.75); }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4);
-      flex-shrink: 0;
-    }
-    .dot.connected    { background: #4caf50; }
-    .dot.busy         { background: #ff9800; }
-    .dot.disconnected { background: #f44336; }
+  /* ── Block cards ── */
+  .block-card {
+    background: var(--lp-card);
+    border: 1.5px solid var(--lp-faint);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .block-card.drag-over { border-color: var(--lp-blue); box-shadow: 0 0 0 2px rgba(58,135,184,0.3); }
+  .block-card.dragging  { opacity: 0.4; }
+  .block-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--lp-panel);
+    border-bottom: 1.5px dashed var(--lp-faint);
+  }
+  .block-type-label {
+    flex: 1;
+    font-family: var(--lp-font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lp-dot);
+  }
+  .drag-handle {
+    border: none;
+    background: none;
+    cursor: grab;
+    padding: 2px 5px;
+    font-size: 13px;
+    color: var(--lp-dot);
+    line-height: 1;
+    touch-action: none;
+  }
+  .drag-handle:hover { color: var(--lp-sub); }
+  .drag-handle:active { cursor: grabbing; }
+  .remove-btn {
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    font-size: 13px;
+    color: var(--lp-dot);
+    line-height: 1;
+  }
+  .remove-btn:hover { color: var(--lp-danger); }
+  .block-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 72px;
+    border: 1.5px solid var(--lp-faint);
+    border-radius: var(--lp-radius-sm);
+    padding: 6px 8px;
+    font-size: 12px;
+    resize: vertical;
+    font-family: var(--lp-font-sans);
+    line-height: 1.4;
+    color: var(--lp-ink);
+    background: var(--lp-card);
+  }
+  textarea:focus { outline: 2px solid var(--lp-blue); border-color: transparent; }
+  .text-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ctrl-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--lp-sub);
+    font-family: var(--lp-font-mono);
+  }
+  .ctrl-label select {
+    border: 1px solid var(--lp-faint);
+    border-radius: var(--lp-radius-sm);
+    padding: 2px 4px;
+    font-size: 11px;
+    background: var(--lp-card);
+    color: var(--lp-ink);
+    font-family: var(--lp-font-mono);
+  }
+  .ctrl-label input[type=checkbox] { cursor: pointer; }
+  .size-ctrl-label { flex: 1; min-width: 0; }
+  .size-slider { flex: 1; min-width: 0; cursor: pointer; accent-color: var(--lp-blue); height: 4px; }
+  .size-val { font-size: 10px; color: var(--lp-dot); min-width: 30px; text-align: right; font-family: var(--lp-font-mono); }
+  .align-controls { display: flex; gap: 4px; }
+  .align-btn {
+    flex: 1;
+    padding: 4px 0;
+    border: 1.5px solid var(--lp-faint);
+    border-radius: var(--lp-radius-sm);
+    background: var(--lp-card);
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--lp-sub);
+    font-family: var(--lp-font-mono);
+  }
+  .align-btn:hover:not(.active) { background: var(--lp-panel); }
+  .align-btn.active { background: var(--lp-ink); color: var(--lp-paper); border-color: var(--lp-ink); }
 
-    .option-label {
-      display: flex; align-items: center; gap: 5px;
-      font-size: 13px; color: rgba(255,255,255,0.9); cursor: pointer; user-select: none;
-      white-space: nowrap;
-      margin-bottom: 0;
-    }
-    .option-label input { cursor: pointer; }
+  /* ── Image drop zone ── */
+  .image-drop-zone {
+    border: 2px dashed var(--lp-faint);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--lp-dot);
+    font-size: 12px;
+    font-family: var(--lp-font-mono);
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .image-drop-zone:hover, .image-drop-zone.dragover { border-color: var(--lp-sub); background: var(--lp-panel); color: var(--lp-ink); }
+  .image-drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .block-img-thumb { width: 100%; display: block; }
 
-    .toolbar-btn {
-      padding: 6px 14px;
-      border: none; border-radius: var(--radius-sm);
-      cursor: pointer; font-size: 13px; font-weight: 500;
-      transition: opacity 0.15s;
-    }
-    #btn-save  { background: rgba(255,255,255,0.2); color: #fff; }
-    #btn-save:hover  { background: rgba(255,255,255,0.3); }
-    #btn-print { background: #fff; color: var(--nav-bg); }
-    #btn-print:hover { opacity: 0.9; }
-    .toolbar-btn:disabled { opacity: 0.4; cursor: default; }
+  /* ── Canvas / preview ── */
+  #preview-panel {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px;
+    position: relative;
+    background-image: radial-gradient(circle at center, var(--lp-dot) 0.9px, transparent 1.5px);
+    background-size: 4px 4px;
+    background-color: var(--lp-panel);
+  }
+  #preview-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--lp-panel);
+    opacity: 0.93;
+    pointer-events: none;
+  }
+  #preview-label {
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    font-family: var(--lp-font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lp-sub);
+    z-index: 1;
+  }
+  #receipt-column {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  #receipt-wrapper {
+    box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 10px 30px rgba(0,0,0,.13);
+    position: relative;
+  }
+  #preview { display: block; }
+  #block-highlight {
+    position: absolute; left: 0; right: 0;
+    background: rgba(58,135,184,0.15);
+    border-top: 2px solid rgba(58,135,184,0.6);
+    border-bottom: 2px solid rgba(58,135,184,0.6);
+    pointer-events: none;
+    display: none;
+  }
+  #preview-add-bar { display: flex; gap: 8px; }
+  .preview-add-btn {
+    flex: 1;
+    padding: 9px;
+    border: 1.5px dashed rgba(0,0,0,0.15);
+    background: rgba(255,255,255,0.7);
+    cursor: pointer;
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--lp-sub);
+  }
+  .preview-add-btn:hover { background: rgba(255,255,255,0.9); color: var(--lp-ink); }
 
-    #printer-select {
-      padding: 5px 8px;
-      border: 1px solid rgba(255,255,255,0.4);
-      border-radius: var(--radius-sm);
-      background: rgba(255,255,255,0.15);
-      color: #fff;
-      font-size: 13px;
-      cursor: pointer;
-      max-width: 180px;
-    }
-    #printer-select:focus { outline: none; border-color: rgba(255,255,255,0.8); }
-    #printer-select option { background: #4a90b8; color: #fff; }
+  /* ── JSON panel ── */
+  #json-panel {
+    width: 270px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--lp-card);
+    border-left: 2px dashed var(--lp-ink);
+    transition: width 0.2s ease;
+    overflow: hidden;
+  }
+  #json-panel.collapsed { width: 32px; }
+  #json-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1.5px dashed var(--lp-faint);
+    flex-shrink: 0;
+  }
+  #json-panel-header .panel-title {
+    flex: 1;
+    font-family: var(--lp-font-mono);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lp-ink);
+  }
+  .json-panel-btn {
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    color: var(--lp-sub);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: 0.04em;
+  }
+  .json-panel-btn:hover { color: var(--lp-ink); }
+  #json-panel.collapsed #json-panel-header { display: none; }
+  #json-panel.collapsed #json-textarea-wrap { display: none; }
+  #json-collapse-tab {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 0;
+    gap: 8px;
+    cursor: pointer;
+    height: 100%;
+  }
+  #json-panel.collapsed #json-collapse-tab { display: flex; }
+  #json-collapse-tab span {
+    writing-mode: vertical-rl;
+    font-family: var(--lp-font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--lp-dot);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transform: rotate(180deg);
+  }
+  #json-textarea-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #json-textarea {
+    flex: 1;
+    resize: none;
+    border: none;
+    padding: 10px;
+    font-family: var(--lp-font-mono);
+    font-size: 10.5px;
+    line-height: 1.65;
+    color: var(--lp-ink);
+    background: var(--lp-card);
+    outline: none;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  #json-textarea.error { background: rgba(192,57,43,0.05); }
+  #json-token-warning {
+    font-family: var(--lp-font-mono);
+    font-size: 10px;
+    padding: 6px 10px;
+    background: #fffbe6;
+    color: #7a6000;
+    border-bottom: 1px solid #f0e080;
+    line-height: 1.4;
+  }
 
-    /* ── Main layout ── */
-    #main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
+  /* ── URL fetch row ── */
+  .url-fetch-row { display: flex; gap: 6px; }
+  .url-fetch-input {
+    flex: 1;
+    border: 1.5px solid var(--lp-faint);
+    border-radius: var(--lp-radius-sm);
+    padding: 5px 7px;
+    font-size: 11px;
+    color: var(--lp-ink);
+    background: var(--lp-card);
+    font-family: var(--lp-font-mono);
+  }
+  .url-fetch-input:focus { outline: 2px solid var(--lp-blue); border-color: transparent; }
+  .url-fetch-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+    border: 1.5px solid var(--lp-faint);
+    border-radius: var(--lp-radius-sm);
+    background: var(--lp-panel);
+    cursor: pointer;
+    color: var(--lp-ink);
+    white-space: nowrap;
+    font-family: var(--lp-font-mono);
+  }
+  .url-fetch-btn:hover { background: var(--lp-faint); }
+  .url-fetch-btn:disabled { opacity: 0.5; cursor: default; }
+  .url-fetch-err { font-size: 10px; color: var(--lp-danger); min-height: 14px; display: block; font-family: var(--lp-font-mono); }
 
-    /* ── Editor panel ── */
-    #editor-panel {
-      width: 340px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-    }
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--lp-ink); color: var(--lp-paper);
+    padding: 9px 20px;
+    font-family: var(--lp-font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    z-index: 200;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+  #toast.hidden   { opacity: 0; }
+  #toast.error    { background: var(--lp-danger); }
+  #toast.success  { background: var(--lp-success); }
 
-    #blocks-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+  /* ── Toggle inputs in toolbar ── */
+  .dt-toggle { display: none; }
+  .dt-toggle + label.toggle .toggle__track { background: var(--lp-faint); }
+  .dt-toggle:checked + label.toggle .toggle__track { background: var(--lp-ink); }
+  .dt-toggle:checked + label.toggle .toggle__thumb { left: auto; right: 2px; }
+</style>
+{% endblock %}
 
-    .empty-hint {
-      color: var(--text-muted); font-size: 13px; text-align: center;
-      padding: 32px 16px; line-height: 1.6;
-    }
+{% block content %}
 
-    #add-bar {
-      padding: 10px 12px;
-      border-top: 1px solid var(--border-light);
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .add-btn {
-      flex: 1; padding: 8px;
-      border: 1px dashed var(--border); border-radius: var(--radius-sm);
-      background: var(--bg); cursor: pointer; font-size: 13px; color: var(--text-secondary);
-    }
-    .add-btn:hover { background: var(--surface); border-color: var(--text-muted); color: var(--text); }
-
-    /* ── Block cards ── */
-    .block-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      flex-shrink: 0;
-    }
-    .block-card.drag-over { border-color: #76b1d3; box-shadow: 0 0 0 2px rgba(118,177,211,0.4); }
-    .block-card.dragging  { opacity: 0.4; }
-
-    .block-header {
-      display: flex; align-items: center; gap: 4px;
-      padding: 5px 8px;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border-light);
-    }
-    .block-type-label {
-      flex: 1; font-size: 11px; font-weight: 700;
-      color: var(--text-muted); letter-spacing: 0.06em;
-    }
-    .drag-handle {
-      border: none; background: none; cursor: grab;
-      padding: 2px 5px; border-radius: 3px;
-      font-size: 13px; color: var(--text-muted); line-height: 1;
-      touch-action: none;
-    }
-    .drag-handle:hover { color: var(--text-secondary); background: var(--border-light); }
-    .drag-handle:active { cursor: grabbing; }
-    .remove-btn {
-      border: none; background: none; cursor: pointer;
-      padding: 2px 6px; border-radius: 3px;
-      font-size: 13px; color: var(--text-muted); line-height: 1;
-    }
-    .remove-btn:hover { background: #fee; color: #c00; }
-    [data-theme="dark"] .remove-btn:hover { background: #3a1a1a; color: #ff6b6b; }
-
-    .block-body {
-      padding: 10px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-
-    textarea {
-      width: 100%; min-height: 72px;
-      border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 6px 8px; font-size: 13px;
-      resize: vertical; font-family: inherit;
-      line-height: 1.4; color: var(--text); background: var(--surface);
-    }
-    textarea:focus { outline: 2px solid #76b1d3; outline-offset: 1px; border-color: transparent; }
-
-    .text-controls {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
-    .ctrl-label {
-      display: flex; align-items: center; gap: 4px;
-      font-size: 12px; color: var(--text-secondary);
-    }
-    .ctrl-label select {
-      border: 1px solid var(--border); border-radius: 3px;
-      padding: 2px 4px; font-size: 12px; background: var(--surface); color: var(--text);
-    }
-    .ctrl-label input[type=checkbox] { cursor: pointer; }
-
-    .size-ctrl-label { flex: 1; min-width: 0; }
-    .size-slider {
-      flex: 1; min-width: 0;
-      cursor: pointer; accent-color: #76b1d3;
-      height: 4px;
-    }
-    .size-val {
-      font-size: 11px; color: var(--text-muted);
-      min-width: 30px; text-align: right;
-    }
-
-    .align-controls { display: flex; gap: 4px; }
-    .align-btn {
-      flex: 1; padding: 4px 0;
-      border: 1px solid var(--border); border-radius: var(--radius-sm);
-      background: var(--surface); cursor: pointer;
-      font-size: 12px; color: var(--text-secondary);
-    }
-    .align-btn:hover:not(.active) { background: var(--bg); }
-    .align-btn.active { background: #76b1d3; color: #fff; border-color: #76b1d3; }
-
-    /* ── Image drop zone ── */
-    .image-drop-zone {
-      border: 2px dashed var(--border); border-radius: var(--radius-sm);
-      padding: 24px 16px; text-align: center;
-      cursor: pointer; color: var(--text-muted); font-size: 13px;
-      transition: border-color 0.15s, background 0.15s;
-      position: relative;
-    }
-    .image-drop-zone:hover, .image-drop-zone.dragover {
-      border-color: var(--text-secondary); background: var(--bg); color: var(--text);
-    }
-    .image-drop-zone input[type=file] {
-      position: absolute; inset: 0; opacity: 0; cursor: pointer;
-    }
-    .block-img-thumb {
-      width: 100%; border-radius: 3px; display: block;
-    }
-
-    /* ── Preview panel ── */
-    #preview-panel {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 24px;
-      background: var(--border);
-    }
-
-    #receipt-column {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 12px;
-    }
-
-    #receipt-wrapper {
-      box-shadow: 0 2px 16px rgba(0,0,0,0.2);
-      position: relative;
-    }
-
-    #preview { display: block; }
-
-    #block-highlight {
-      position: absolute; left: 0; right: 0;
-      background: rgba(118,177,211,0.18);
-      border-top: 2px solid rgba(118,177,211,0.7);
-      border-bottom: 2px solid rgba(118,177,211,0.7);
-      pointer-events: none;
-      display: none;
-    }
-
-    #preview-add-bar {
-      display: flex;
-      gap: 8px;
-    }
-    .preview-add-btn {
-      flex: 1; padding: 9px;
-      border: 1px dashed rgba(255,255,255,0.5); border-radius: var(--radius-sm);
-      background: rgba(255,255,255,0.15); cursor: pointer;
-      font-size: 13px; color: rgba(0,0,0,0.85);
-    }
-    .preview-add-btn:hover { background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.8); color: #000; font-weight: 600; }
-
-    /* ── JSON panel ── */
-    #json-panel {
-      width: 300px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      transition: width 0.2s ease;
-      overflow: hidden;
-    }
-    #json-panel.collapsed { width: 32px; }
-
-    #json-panel-header {
-      display: flex; align-items: center; gap: 6px;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border-light);
-      flex-shrink: 0;
-    }
-    #json-panel-header .panel-title {
-      flex: 1; font-size: 11px; font-weight: 700;
-      color: var(--text-muted); letter-spacing: 0.06em;
-    }
-    .json-panel-btn {
-      border: none; background: none; cursor: pointer;
-      padding: 2px 6px; border-radius: 3px;
-      font-size: 12px; color: var(--text-muted);
-    }
-    .json-panel-btn:hover { background: var(--bg); color: var(--text); }
-
-    #json-panel.collapsed #json-panel-header { display: none; }
-    #json-panel.collapsed #json-textarea-wrap { display: none; }
-
-    #json-collapse-tab {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0;
-      gap: 8px;
-      cursor: pointer;
-      height: 100%;
-    }
-    #json-panel.collapsed #json-collapse-tab { display: flex; }
-
-    #json-collapse-tab span {
-      writing-mode: vertical-rl;
-      font-size: 11px; font-weight: 700;
-      color: var(--text-muted); letter-spacing: 0.06em;
-      transform: rotate(180deg);
-    }
-
-    #json-textarea-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-
-    #json-textarea {
-      flex: 1;
-      resize: none;
-      border: none;
-      border-radius: 0;
-      padding: 10px;
-      font-family: monospace;
-      font-size: 11px;
-      line-height: 1.5;
-      color: var(--text);
-      background: var(--surface);
-      outline: none;
-      overflow-y: auto;
-      min-height: 0;
-    }
-    #json-textarea.error { background: #fff5f5; }
-    [data-theme="dark"] #json-textarea.error { background: #3a1f1f; }
-
-    /* ── URL fetch row ── */
-    .url-fetch-row { display: flex; gap: 6px; }
-    .url-fetch-input {
-      flex: 1; min-height: 0;
-      border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 5px 7px; font-size: 12px; min-height: unset;
-      color: var(--text); background: var(--surface);
-    }
-    .url-fetch-input:focus { outline: 2px solid #76b1d3; outline-offset: 1px; border-color: transparent; }
-    .url-fetch-btn {
-      padding: 5px 10px; font-size: 12px;
-      border: 1px solid var(--border); border-radius: var(--radius-sm);
-      background: var(--bg); cursor: pointer; color: var(--text); white-space: nowrap;
-    }
-    .url-fetch-btn:hover { background: var(--surface); border-color: var(--text-muted); }
-    .url-fetch-btn:disabled { opacity: 0.5; cursor: default; }
-    .url-fetch-err { font-size: 11px; color: var(--danger); min-height: 14px; display: block; }
-
-    #json-token-warning {
-      font-size: 11px; padding: 6px 10px;
-      background: #fffbe6; color: #7a6000;
-      border-bottom: 1px solid #f0e080;
-      line-height: 1.4;
-    }
-    [data-theme="dark"] #json-token-warning {
-      background: #2a2410; color: #c8a830;
-      border-bottom-color: #4a3f10;
-    }
-
-    /* ── Toast ── */
-    #toast {
-      position: fixed; bottom: 20px; left: 50%;
-      transform: translateX(-50%);
-      background: var(--text); color: #fff;
-      padding: 9px 20px; border-radius: var(--radius-sm);
-      font-size: 13px; z-index: 200;
-      transition: opacity 0.25s;
-      pointer-events: none;
-    }
-    #toast.hidden   { opacity: 0; }
-    #toast.error    { background: var(--danger); }
-    #toast.success  { background: var(--online); }
-  </style>
-</head>
-<body>
-
-<header id="toolbar">
-  <div class="toolbar-left">
-    <a href="/" class="back-link">← Dashboard</a>
-    <div class="toolbar-sep"></div>
-    <span class="title">Design tool</span>
+{# ── Designer toolbar ── #}
+<div id="designer-toolbar">
+  <div class="dt-left">
+    <a href="/" class="dt-back">
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 8l4 4 4-4" style="transform:rotate(90deg);transform-origin:center"/>
+      </svg>
+      DASHBOARD
+    </a>
+    <div class="dt-sep"></div>
+    <span class="dt-title">Receipt Designer</span>
   </div>
-  <div class="toolbar-right">
-    <label class="option-label">
-      <input type="checkbox" checked="checked" id="face-toggle"> <span>Print face after receipt</span>
+  <div class="dt-right">
+    <input type="checkbox" class="dt-toggle" id="face-toggle" checked>
+    <label class="toggle" for="face-toggle">
+      <span class="toggle__track toggle__track--on"><span class="toggle__thumb"></span></span>
+      <span class="toggle__label">FACE AFTER</span>
     </label>
-    <label class="option-label">
-      <input type="checkbox" checked="checked" id="dither-toggle"> <span>Dither</span>
+
+    <input type="checkbox" class="dt-toggle" id="dither-toggle" checked>
+    <label class="toggle" for="dither-toggle">
+      <span class="toggle__track toggle__track--on"><span class="toggle__thumb"></span></span>
+      <span class="toggle__label">DITHER</span>
     </label>
-    <button class="toolbar-btn" id="btn-save" onclick="saveReceipt()">Save as image</button>
-    <select id="printer-select" title="Select printer"></select>
+
     <span id="status-indicator">
-      <span class="dot" id="status-dot"></span>
-      <span id="status-text">-</span>
+      <span class="dt-printer-dot" id="status-dot"></span>
+      <select id="printer-select" title="Select printer" style="border:1.5px solid var(--lp-faint);padding:5px 8px;background:transparent;font-family:var(--lp-font-mono);font-size:11px;color:var(--lp-ink);max-width:180px;cursor:pointer;"></select>
     </span>
-    <button class="toolbar-btn" id="btn-print" onclick="printReceipt()">Print</button>
-    <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
-      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-      </svg>
-      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-      </svg>
-    </button>
-  </div>
-</header>
 
+    <button class="btn btn--primary btn--small" id="btn-print" onclick="printReceipt()">Print ↧</button>
+    <button class="btn btn--small" id="btn-save" onclick="saveReceipt()">Save</button>
+  </div>
+</div>
+
+{# ── Three-column body ── #}
 <div id="main">
+
+  {# Blocks panel #}
   <div id="editor-panel">
+    <div id="editor-panel-label">Blocks · Top to Bottom</div>
     <div id="blocks-list"></div>
     <div id="add-bar">
       <button class="add-btn" onclick="addTextBlock()">+ Text</button>
@@ -447,7 +519,10 @@
     </div>
   </div>
 
+  {# Canvas #}
   <div id="preview-panel">
+    <div id="preview-overlay"></div>
+    <div id="preview-label">PREVIEW · 384PX</div>
     <div id="receipt-column">
       <div id="receipt-wrapper">
         <canvas id="preview" width="384"></canvas>
@@ -461,6 +536,7 @@
     </div>
   </div>
 
+  {# JSON panel #}
   <div id="json-panel">
     <div id="json-collapse-tab" onclick="toggleJsonPanel()">
       <button class="json-panel-btn">›</button>
@@ -468,26 +544,31 @@
     </div>
     <div id="json-panel-header">
       <span class="panel-title">JSON</span>
-      <button class="json-panel-btn" onclick="copyJson()" title="Copy JSON">⧉ Copy</button>
-      <button class="json-panel-btn" onclick="toggleJsonPanel()" title="Collapse">‹</button>
+      <button class="json-panel-btn" onclick="copyJson()">
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h8v9H7zM5 13H4V4h9v1"/></svg>
+        COPY
+      </button>
+      <button class="json-panel-btn" onclick="toggleJsonPanel()">‹</button>
     </div>
     <div id="json-textarea-wrap">
-      <div id="json-token-warning" style="display:none">Use the Copy button above to export JSON with image data included.</div>
+      <div id="json-token-warning" style="display:none">Use Copy button to export JSON with image data.</div>
       <textarea id="json-textarea" spellcheck="false" oninput="onJsonInput()"></textarea>
     </div>
   </div>
-</div>
+
+</div>{# /main #}
 
 <div id="toast" class="hidden"></div>
 
+{% endblock %}
+
+{% block extra_scripts %}
 <script>
 'use strict';
 
 const PRINT_WIDTH = 384;
 const PAD = 8;
-const FILL_GAP = 8; // fixed px gap between words in fill-word mode
-
-// ── State ──────────────────────────────────────────────────────────────────
+const FILL_GAP = 8;
 
 const state = {
   blocks: [],
@@ -497,12 +578,10 @@ const state = {
 };
 
 let dragSrcIdx = null;
-let blockYOffsets = []; // [{y, h}] populated after each renderPreview
+let blockYOffsets = [];
 
-// ── Image token registry ───────────────────────────────────────────────────
-
-const imageRegistry = new Map(); // token → { src, imageEl }
-const srcToToken    = new Map(); // data URL → token
+const imageRegistry = new Map();
+const srcToToken    = new Map();
 let   imgTokenCounter = 0;
 
 function checkImageTaint(img) {
@@ -537,39 +616,18 @@ function hideBlockHighlight() {
   document.getElementById('block-highlight').style.display = 'none';
 }
 
-// ── Block management ───────────────────────────────────────────────────────
-
 function addTextBlock() {
-  state.blocks.push({
-    id: state.nextId++,
-    type: 'text',
-    text: '',
-    fontFamily: 'sans-serif',
-    fontSize: 24,
-    bold: false,
-    align: 'left',
-    layout: 'word',
-  });
+  state.blocks.push({ id: state.nextId++, type: 'text', text: '', fontFamily: 'sans-serif', fontSize: 24, bold: false, align: 'left', layout: 'word' });
   refreshUI();
 }
 
 function addImageBlock() {
-  state.blocks.push({
-    id: state.nextId++,
-    type: 'image',
-    imageSrc: null,
-    imageEl: null,
-  });
+  state.blocks.push({ id: state.nextId++, type: 'image', imageSrc: null, imageEl: null });
   refreshUI();
 }
 
 function addBorderBlock() {
-  state.blocks.push({
-    id: state.nextId++,
-    type: 'border',
-    thickness: 2,
-    stroke: 'solid',
-  });
+  state.blocks.push({ id: state.nextId++, type: 'border', thickness: 2, stroke: 'solid' });
   refreshUI();
 }
 
@@ -578,20 +636,10 @@ function removeBlock(id) {
   refreshUI();
 }
 
-function moveBlock(id, dir) {
-  const idx = state.blocks.findIndex(b => b.id === id);
-  const next = idx + dir;
-  if (next < 0 || next >= state.blocks.length) return;
-  [state.blocks[idx], state.blocks[next]] = [state.blocks[next], state.blocks[idx]];
-  refreshUI();
-}
-
 function patchBlock(id, props) {
   const b = state.blocks.find(b => b.id === id);
   if (b) Object.assign(b, props);
 }
-
-// ── UI rendering ───────────────────────────────────────────────────────────
 
 function refreshUI() {
   renderBlockList();
@@ -601,15 +649,11 @@ function refreshUI() {
 function renderBlockList() {
   const list = document.getElementById('blocks-list');
   list.innerHTML = '';
-
   if (state.blocks.length === 0) {
     list.innerHTML = '<p class="empty-hint">No blocks yet.<br>Add a text or image block below.</p>';
     return;
   }
-
-  state.blocks.forEach((block, idx) => {
-    list.appendChild(buildCard(block, idx, state.blocks.length));
-  });
+  state.blocks.forEach((block, idx) => list.appendChild(buildCard(block, idx, state.blocks.length)));
 }
 
 function buildCard(block, idx, total) {
@@ -617,7 +661,6 @@ function buildCard(block, idx, total) {
   card.className = 'block-card';
   card.draggable = true;
 
-  // drag-to-reorder
   card.addEventListener('dragstart', e => {
     dragSrcIdx = idx;
     e.dataTransfer.effectAllowed = 'move';
@@ -643,41 +686,30 @@ function buildCard(block, idx, total) {
   });
   card.addEventListener('dragend', () => {
     dragSrcIdx = null;
-    document.querySelectorAll('.block-card').forEach(c => {
-      c.classList.remove('dragging', 'drag-over');
-    });
+    document.querySelectorAll('.block-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
   });
-
-  // hover → highlight in preview
   card.addEventListener('mouseenter', () => showBlockHighlight(idx));
   card.addEventListener('mouseleave', () => hideBlockHighlight());
 
-  // Header
   const hdr = document.createElement('div');
   hdr.className = 'block-header';
-
   const handle = document.createElement('span');
   handle.className = 'drag-handle';
   handle.textContent = '⠿';
   handle.title = 'Drag to reorder';
-
   const lbl = document.createElement('span');
   lbl.className = 'block-type-label';
   lbl.textContent = block.type.toUpperCase();
-
   const rm = btn('✕', 'remove-btn', () => removeBlock(block.id));
-
   hdr.append(handle, lbl, rm);
   card.appendChild(hdr);
 
-  // Body
   const body = document.createElement('div');
   body.className = 'block-body';
   if (block.type === 'text') buildTextBody(body, block);
   else if (block.type === 'image') buildImageBody(body, block);
   else buildBorderBody(body, block);
   card.appendChild(body);
-
   return card;
 }
 
@@ -692,54 +724,39 @@ function btn(text, cls, onclick) {
 function buildTextBody(body, block) {
   const layout = block.layout || 'word';
   const isFill = layout === 'fill' || layout === 'fill-word';
-
-  // Layout selector
   const layoutDiv = document.createElement('div');
   layoutDiv.className = 'align-controls';
-  [
-    ['single',    '1 line'],
-    ['char',      'Chars'],
-    ['word',      'Words'],
-    ['fill',      'Fill'],
-    ['fill-word', 'Fill↵'],
-  ].forEach(([v, t]) => {
+  [['single','1 line'],['char','Chars'],['word','Words'],['fill','Fill'],['fill-word','Fill↵']].forEach(([v, t]) => {
     const b = document.createElement('button');
     b.className = 'align-btn' + (layout === v ? ' active' : '');
     b.textContent = t;
-    b.title = { single: 'Single line — runs off edge', char: 'Wrap by character', word: 'Wrap by word', fill: 'Auto-size to fill width', 'fill-word': 'Each word fills its own line' }[v];
+    b.title = {single:'Single line',char:'Wrap by character',word:'Wrap by word',fill:'Auto-size to fill width','fill-word':'Each word fills its own line'}[v];
     b.onclick = () => { patchBlock(block.id, { layout: v }); refreshUI(); };
     layoutDiv.appendChild(b);
   });
   body.appendChild(layoutDiv);
-
-  // Textarea
   const ta = document.createElement('textarea');
   ta.placeholder = 'Enter text…';
   ta.value = block.text;
   ta.oninput = () => { patchBlock(block.id, { text: ta.value }); renderPreview(); };
   body.appendChild(ta);
-
-  // Font + size + bold
   const controls = document.createElement('div');
   controls.className = 'text-controls';
-
   const familyLbl = document.createElement('label');
   familyLbl.className = 'ctrl-label';
   familyLbl.textContent = 'Font ';
   const familySel = document.createElement('select');
-  [['sans-serif','Sans-serif'], ['serif','Serif'], ['monospace','Monospace']].forEach(([v, t]) => {
+  [['sans-serif','Sans-serif'],['serif','Serif'],['monospace','Monospace']].forEach(([v, t]) => {
     familySel.appendChild(new Option(t, v, false, block.fontFamily === v));
   });
   familySel.onchange = () => { patchBlock(block.id, { fontFamily: familySel.value }); refreshUI(); };
   familyLbl.appendChild(familySel);
-
   if (!isFill) {
     const sizeLbl = document.createElement('label');
     sizeLbl.className = 'ctrl-label size-ctrl-label';
     sizeLbl.textContent = 'Size ';
     const sizeSlider = document.createElement('input');
-    sizeSlider.type = 'range';
-    sizeSlider.min = 12; sizeSlider.max = 200; sizeSlider.value = block.fontSize;
+    sizeSlider.type = 'range'; sizeSlider.min = 12; sizeSlider.max = 200; sizeSlider.value = block.fontSize;
     sizeSlider.className = 'size-slider';
     const sizeVal = document.createElement('span');
     sizeVal.className = 'size-val';
@@ -752,7 +769,6 @@ function buildTextBody(body, block) {
     sizeLbl.append(sizeSlider, sizeVal);
     controls.appendChild(sizeLbl);
   }
-
   const boldLbl = document.createElement('label');
   boldLbl.className = 'ctrl-label';
   const boldCb = document.createElement('input');
@@ -760,16 +776,13 @@ function buildTextBody(body, block) {
   boldCb.checked = block.bold;
   boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); };
   boldLbl.append(boldCb, ' Bold');
-
   controls.prepend(familyLbl);
   controls.appendChild(boldLbl);
   body.appendChild(controls);
-
-  // Alignment (not shown for fill-word since each word fills the line)
   if (layout !== 'fill-word') {
     const alignDiv = document.createElement('div');
     alignDiv.className = 'align-controls';
-    [['left','Left'], ['center','Center'], ['right','Right']].forEach(([v, t]) => {
+    [['left','Left'],['center','Center'],['right','Right']].forEach(([v, t]) => {
       const b = document.createElement('button');
       b.className = 'align-btn' + (block.align === v ? ' active' : '');
       b.textContent = t;
@@ -783,7 +796,6 @@ function buildTextBody(body, block) {
 function buildImageBody(body, block) {
   const zone = document.createElement('div');
   zone.className = 'image-drop-zone';
-
   if (block.imageSrc) {
     const img = document.createElement('img');
     img.src = block.imageSrc;
@@ -792,49 +804,33 @@ function buildImageBody(body, block) {
   } else {
     zone.textContent = 'Click or drop an image here';
   }
-
   const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
+  input.type = 'file'; input.accept = 'image/*';
   input.onchange = () => { if (input.files[0]) loadImageFile(block.id, input.files[0]); };
   zone.appendChild(input);
-
   zone.ondragover = e => { e.preventDefault(); zone.classList.add('dragover'); };
   zone.ondragleave = () => zone.classList.remove('dragover');
   zone.ondrop = e => {
-    e.preventDefault();
-    zone.classList.remove('dragover');
+    e.preventDefault(); zone.classList.remove('dragover');
     const f = e.dataTransfer.files[0];
     if (f && f.type.startsWith('image/')) loadImageFile(block.id, f);
   };
-
   body.appendChild(zone);
-
-  // URL fetch row
   const urlRow = document.createElement('div');
   urlRow.className = 'url-fetch-row';
-
   const urlInput = document.createElement('input');
-  urlInput.type = 'text';
-  urlInput.placeholder = 'https://example.com/image.jpg';
+  urlInput.type = 'text'; urlInput.placeholder = 'https://example.com/image.jpg';
   urlInput.className = 'url-fetch-input';
-
   const urlBtn = document.createElement('button');
-  urlBtn.textContent = 'Load URL';
-  urlBtn.className = 'url-fetch-btn';
-
+  urlBtn.textContent = 'Load URL'; urlBtn.className = 'url-fetch-btn';
   const urlErr = document.createElement('span');
   urlErr.className = 'url-fetch-err';
-
   async function fetchImageUrl() {
     const url = urlInput.value.trim();
     if (!url) return;
-    urlBtn.disabled = true;
-    urlBtn.textContent = 'Loading…';
-    urlErr.textContent = '';
+    urlBtn.disabled = true; urlBtn.textContent = 'Loading…'; urlErr.textContent = '';
     try {
-      const fd = new FormData();
-      fd.append('url', url);
+      const fd = new FormData(); fd.append('url', url);
       const res = await fetch('/design/fetch-image', { method: 'POST', body: fd });
       const json = await res.json();
       if (!res.ok) { urlErr.textContent = json.error || 'Failed'; return; }
@@ -842,25 +838,15 @@ function buildImageBody(body, block) {
       img.onload = () => {
         const scaledSrc = scaleImageToReceiptWidth(img);
         const scaledImg = new Image();
-        scaledImg.onload = () => {
-          registerImage(scaledSrc, scaledImg);
-          patchBlock(block.id, { imageSrc: scaledSrc, imageEl: scaledImg, tainted: false });
-          refreshUI();
-        };
+        scaledImg.onload = () => { registerImage(scaledSrc, scaledImg); patchBlock(block.id, { imageSrc: scaledSrc, imageEl: scaledImg, tainted: false }); refreshUI(); };
         scaledImg.src = scaledSrc;
       };
       img.src = json.data;
-    } catch (e) {
-      urlErr.textContent = 'Network error';
-    } finally {
-      urlBtn.disabled = false;
-      urlBtn.textContent = 'Load URL';
-    }
+    } catch (e) { urlErr.textContent = 'Network error'; }
+    finally { urlBtn.disabled = false; urlBtn.textContent = 'Load URL'; }
   }
-
   urlBtn.onclick = fetchImageUrl;
   urlInput.onkeydown = e => { if (e.key === 'Enter') fetchImageUrl(); };
-
   urlRow.append(urlInput, urlBtn);
   body.appendChild(urlRow);
   body.appendChild(urlErr);
@@ -869,27 +855,20 @@ function buildImageBody(body, block) {
 function buildBorderBody(body, block) {
   const row = document.createElement('div');
   row.className = 'text-controls';
-
   const thickLbl = document.createElement('label');
   thickLbl.className = 'ctrl-label';
   thickLbl.textContent = 'Thickness ';
   const thickSel = document.createElement('select');
-  for (let i = 1; i <= 10; i++) {
-    thickSel.appendChild(new Option(i + 'px', i, false, block.thickness === i));
-  }
+  for (let i = 1; i <= 10; i++) thickSel.appendChild(new Option(i + 'px', i, false, block.thickness === i));
   thickSel.onchange = () => { patchBlock(block.id, { thickness: +thickSel.value }); refreshUI(); };
   thickLbl.appendChild(thickSel);
-
   const strokeLbl = document.createElement('label');
   strokeLbl.className = 'ctrl-label';
   strokeLbl.textContent = 'Style ';
   const strokeSel = document.createElement('select');
-  [['solid','Solid'], ['dashed','Dashed'], ['dots','Dots']].forEach(([v, t]) => {
-    strokeSel.appendChild(new Option(t, v, false, block.stroke === v));
-  });
+  [['solid','Solid'],['dashed','Dashed'],['dots','Dots']].forEach(([v, t]) => strokeSel.appendChild(new Option(t, v, false, block.stroke === v)));
   strokeSel.onchange = () => { patchBlock(block.id, { stroke: strokeSel.value }); refreshUI(); };
   strokeLbl.appendChild(strokeSel);
-
   row.append(thickLbl, strokeLbl);
   body.appendChild(row);
 }
@@ -897,8 +876,7 @@ function buildBorderBody(body, block) {
 function scaleImageToReceiptWidth(img) {
   const h = Math.round(img.naturalHeight * PRINT_WIDTH / img.naturalWidth);
   const c = document.createElement('canvas');
-  c.width = PRINT_WIDTH;
-  c.height = h;
+  c.width = PRINT_WIDTH; c.height = h;
   c.getContext('2d').drawImage(img, 0, 0, PRINT_WIDTH, h);
   return c.toDataURL('image/png');
 }
@@ -918,8 +896,6 @@ function loadImageFile(blockId, file) {
   reader.readAsDataURL(file);
 }
 
-// ── Canvas rendering ───────────────────────────────────────────────────────
-
 function wrapTextByChar(ctx, text, maxWidth) {
   const lines = [];
   for (const raw of text.split('\n')) {
@@ -927,12 +903,8 @@ function wrapTextByChar(ctx, text, maxWidth) {
     let line = '';
     for (const ch of raw) {
       const test = line + ch;
-      if (line && ctx.measureText(test).width > maxWidth) {
-        lines.push(line);
-        line = ch;
-      } else {
-        line = test;
-      }
+      if (line && ctx.measureText(test).width > maxWidth) { lines.push(line); line = ch; }
+      else line = test;
     }
     if (line) lines.push(line);
   }
@@ -959,12 +931,8 @@ function wrapText(ctx, text, maxWidth) {
     let line = '';
     for (const word of words) {
       const test = line ? line + ' ' + word : word;
-      if (line && ctx.measureText(test).width > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
+      if (line && ctx.measureText(test).width > maxWidth) { lines.push(line); line = word; }
+      else line = test;
     }
     lines.push(line);
   }
@@ -978,501 +946,280 @@ function blockHeight(ctx, block) {
     const maxW = PRINT_WIDTH - PAD * 2;
     const layout = block.layout || 'word';
     switch (layout) {
-      case 'single':
-        return Math.ceil(block.fontSize * 1.25 + PAD * 2);
-      case 'char': {
-        ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`;
-        const lines = wrapTextByChar(ctx, block.text, maxW);
-        return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
-      }
-      case 'word': {
-        ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`;
-        const lines = wrapText(ctx, block.text, maxW);
-        return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
-      }
-      case 'fill': {
-        const fs = getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW);
-        return fs + PAD * 2;
-      }
+      case 'single': return Math.ceil(block.fontSize * 1.25 + PAD * 2);
+      case 'char': ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`; return Math.ceil(wrapTextByChar(ctx, block.text, maxW).length * block.fontSize * 1.25 + PAD * 2);
+      case 'word': ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`; return Math.ceil(wrapText(ctx, block.text, maxW).length * block.fontSize * 1.25 + PAD * 2);
+      case 'fill': return getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW) + PAD * 2;
       case 'fill-word': {
         const words = block.text.trim().split(/\s+/);
-        return words.reduce((sum, word) => {
-          const fs = getFillFontSize(ctx, word, block.fontFamily, block.bold, maxW);
-          return sum + fs + FILL_GAP;
-        }, PAD * 2 - FILL_GAP); // subtract one gap — last word has no trailing gap
+        return words.reduce((sum, word) => sum + getFillFontSize(ctx, word, block.fontFamily, block.bold, maxW) + FILL_GAP, PAD * 2 - FILL_GAP);
       }
     }
   }
-  if (block.type === 'image' && block.imageEl) {
-    return Math.round(block.imageEl.naturalHeight * PRINT_WIDTH / block.imageEl.naturalWidth);
-  }
-  if (block.type === 'border') {
-    return block.thickness + PAD * 2;
-  }
+  if (block.type === 'image' && block.imageEl) return Math.round(block.imageEl.naturalHeight * PRINT_WIDTH / block.imageEl.naturalWidth);
+  if (block.type === 'border') return block.thickness + PAD * 2;
   return 0;
 }
 
 function applyThreshold(imageData) {
   const d = imageData.data;
   for (let i = 0; i < d.length; i += 4) {
-    const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
     const v = g < 128 ? 0 : 255;
-    d[i] = d[i + 1] = d[i + 2] = v;
-    d[i + 3] = 255;
+    d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255;
   }
 }
 
 function applyDither(imageData) {
-  const w = imageData.width;
-  const h = imageData.height;
-  const d = imageData.data;
+  const w = imageData.width, h = imageData.height, d = imageData.data;
   const buf = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) {
-    buf[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-  }
+  for (let i = 0; i < w * h; i++) buf[i] = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      const old = buf[i];
-      const nv  = old < 128 ? 0 : 255;
-      const err = old - nv;
+      const i = y*w+x, old = buf[i], nv = old < 128 ? 0 : 255, err = old - nv;
       buf[i] = nv;
-      if (x + 1 < w)           buf[i + 1]     += err * 7 / 16;
-      if (y + 1 < h) {
-        if (x > 0)              buf[i + w - 1] += err * 3 / 16;
-                                buf[i + w]     += err * 5 / 16;
-        if (x + 1 < w)         buf[i + w + 1] += err * 1 / 16;
+      if (x+1 < w) buf[i+1] += err*7/16;
+      if (y+1 < h) {
+        if (x > 0) buf[i+w-1] += err*3/16;
+        buf[i+w] += err*5/16;
+        if (x+1 < w) buf[i+w+1] += err*1/16;
       }
     }
   }
-  for (let i = 0; i < w * h; i++) {
-    const v = Math.max(0, Math.min(255, Math.round(buf[i])));
-    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
-    d[i * 4 + 3] = 255;
-  }
+  for (let i = 0; i < w*h; i++) { const v = Math.max(0, Math.min(255, Math.round(buf[i]))); d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; }
 }
 
 function drawBlocksOnCanvas(canvas, blocks, dither) {
   const ctx = canvas.getContext('2d');
   const heights = blocks.map(b => blockHeight(ctx, b));
-  const totalH = heights.reduce((a, b) => a + b, 0);
-
+  const totalH = heights.reduce((a, b) => a+b, 0);
   canvas.height = Math.max(totalH, 1);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, PRINT_WIDTH, canvas.height);
-
-  // Pass 1: text, borders, non-tainted images — all getImageData calls happen here
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PRINT_WIDTH, canvas.height);
   let y = 0;
   blocks.forEach((block, i) => {
     const h = heights[i];
     if (h <= 0) { y += h; return; }
-
     if (block.type === 'text' && block.text.trim()) {
-      const bw = block.bold ? 'bold ' : '';
-      const maxW = PRINT_WIDTH - PAD * 2;
-      const layout = block.layout || 'word';
-      ctx.fillStyle = '#000';
-      ctx.textBaseline = 'top';
-      ctx.textAlign = block.align;
-      const x = block.align === 'left' ? PAD
-               : block.align === 'center' ? PRINT_WIDTH / 2
-               : PRINT_WIDTH - PAD;
-
-      if (layout === 'single') {
-        ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
-        ctx.fillText(block.text, x, y + PAD);
-      } else if (layout === 'char') {
-        ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
-        const lines = wrapTextByChar(ctx, block.text, maxW);
-        const lineH = block.fontSize * 1.25;
-        lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
-      } else if (layout === 'word') {
-        ctx.font = `${bw}${block.fontSize}px ${block.fontFamily}`;
-        const lines = wrapText(ctx, block.text, maxW);
-        const lineH = block.fontSize * 1.25;
-        lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
-      } else if (layout === 'fill') {
-        const fs = getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW);
-        ctx.font = `${bw}${fs}px ${block.fontFamily}`;
-        ctx.fillText(block.text, x, y + PAD);
-      } else if (layout === 'fill-word') {
-        const words = block.text.trim().split(/\s+/);
-        let lineY = y + PAD;
-        ctx.textAlign = 'left';
-        for (const word of words) {
-          const fs = getFillFontSize(ctx, word, block.fontFamily, block.bold, maxW);
-          ctx.font = `${bw}${fs}px ${block.fontFamily}`;
-          ctx.fillText(word, PAD, lineY);
-          lineY += fs + FILL_GAP;
-        }
-      }
-
-      const td = ctx.getImageData(0, y, PRINT_WIDTH, h);
-      applyThreshold(td);
-      ctx.putImageData(td, 0, y);
+      const bw = block.bold ? 'bold ' : '', maxW = PRINT_WIDTH - PAD*2, layout = block.layout || 'word';
+      ctx.fillStyle = '#000'; ctx.textBaseline = 'top'; ctx.textAlign = block.align;
+      const x = block.align==='left' ? PAD : block.align==='center' ? PRINT_WIDTH/2 : PRINT_WIDTH-PAD;
+      if (layout==='single') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; ctx.fillText(block.text, x, y+PAD); }
+      else if (layout==='char') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; wrapTextByChar(ctx,block.text,maxW).forEach((l,li)=>ctx.fillText(l,x,y+PAD+li*block.fontSize*1.25)); }
+      else if (layout==='word') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; wrapText(ctx,block.text,maxW).forEach((l,li)=>ctx.fillText(l,x,y+PAD+li*block.fontSize*1.25)); }
+      else if (layout==='fill') { const fs=getFillFontSize(ctx,block.text,block.fontFamily,block.bold,maxW); ctx.font=`${bw}${fs}px ${block.fontFamily}`; ctx.fillText(block.text,x,y+PAD); }
+      else if (layout==='fill-word') { ctx.textAlign='left'; let ly=y+PAD; for(const word of block.text.trim().split(/\s+/)){const fs=getFillFontSize(ctx,word,block.fontFamily,block.bold,maxW); ctx.font=`${bw}${fs}px ${block.fontFamily}`; ctx.fillText(word,PAD,ly); ly+=fs+FILL_GAP;} }
+      const td=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(td); ctx.putImageData(td,0,y);
     }
-
-    if (block.type === 'image' && block.imageEl && !block.tainted) {
-      ctx.drawImage(block.imageEl, 0, y, PRINT_WIDTH, h);
-      try {
-        const id = ctx.getImageData(0, y, PRINT_WIDTH, h);
-        dither ? applyDither(id) : applyThreshold(id);
-        ctx.putImageData(id, 0, y);
-      } catch (_) {}
+    if (block.type==='image' && block.imageEl && !block.tainted) {
+      ctx.drawImage(block.imageEl,0,y,PRINT_WIDTH,h);
+      try { const id=ctx.getImageData(0,y,PRINT_WIDTH,h); dither?applyDither(id):applyThreshold(id); ctx.putImageData(id,0,y); } catch(_){}
     }
-
-    if (block.type === 'border') {
-      const bcy = y + h / 2;
-      const t = block.thickness;
-      const lineLen = PRINT_WIDTH - PAD * 2;
-
-      ctx.save();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = t;
-      ctx.lineCap = 'butt';
-      ctx.setLineDash([]);
-
-      if (block.stroke === 'dashed') {
-        // n dashes, (n-1) gaps; nth dash ends exactly at lineLen
-        // target gap ≈ 2t → solve: n*(4t) + (n-1)*(2t) = lineLen → n ≈ (lineLen+2t)/(6t)
-        const dash = t * 4;
-        const n = Math.max(2, Math.round((lineLen + t * 2) / (dash + t * 2)));
-        const gap = (lineLen - n * dash) / (n - 1);
-        ctx.setLineDash([dash, gap]);
-      } else if (block.stroke === 'dots') {
-        // n dots at 0, gap, 2*gap … (n-1)*gap; last dot exactly at lineLen
-        // target spacing ≈ 2.5t
-        ctx.lineCap = 'round';
-        const n = Math.max(2, Math.round(lineLen / (t * 2.5)) + 1);
-        const gap = lineLen / (n - 1);
-        ctx.setLineDash([0, gap]);
-      }
-
-      ctx.beginPath();
-      ctx.moveTo(PAD, bcy);
-      ctx.lineTo(PRINT_WIDTH - PAD, bcy);
-      ctx.stroke();
-      ctx.restore();
-
-      const bd = ctx.getImageData(0, y, PRINT_WIDTH, h);
-      applyThreshold(bd);
-      ctx.putImageData(bd, 0, y);
+    if (block.type==='border') {
+      const bcy=y+h/2, t=block.thickness, lineLen=PRINT_WIDTH-PAD*2;
+      ctx.save(); ctx.strokeStyle='#000'; ctx.lineWidth=t; ctx.lineCap='butt'; ctx.setLineDash([]);
+      if (block.stroke==='dashed') { const dash=t*4, n=Math.max(2,Math.round((lineLen+t*2)/(dash+t*2))), gap=(lineLen-n*dash)/(n-1); ctx.setLineDash([dash,gap]); }
+      else if (block.stroke==='dots') { ctx.lineCap='round'; const n=Math.max(2,Math.round(lineLen/(t*2.5))+1), gap=lineLen/(n-1); ctx.setLineDash([0,gap]); }
+      ctx.beginPath(); ctx.moveTo(PAD,bcy); ctx.lineTo(PRINT_WIDTH-PAD,bcy); ctx.stroke(); ctx.restore();
+      const bd=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(bd); ctx.putImageData(bd,0,y);
     }
-
     y += h;
   });
-
-  // Pass 2: tainted images drawn greyscale — may taint canvas, no getImageData after this
-  y = 0;
-  blocks.forEach((block, i) => {
-    const h = heights[i];
-    if (block.type === 'image' && block.tainted && block.imageEl) {
-      ctx.filter = 'grayscale(1)';
-      ctx.drawImage(block.imageEl, 0, y, PRINT_WIDTH, h);
-      ctx.filter = 'none';
-      const msg = 'Source disallows embedding — won\'t be printed';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(msg).width;
-      const mx = PRINT_WIDTH / 2, my = y + h / 2;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.fillRect(mx - tw / 2 - 8, my - 10, tw + 16, 20);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(msg, mx, my);
+  y=0;
+  blocks.forEach((block,i) => {
+    const h=heights[i];
+    if (block.type==='image' && block.tainted && block.imageEl) {
+      ctx.filter='grayscale(1)'; ctx.drawImage(block.imageEl,0,y,PRINT_WIDTH,h); ctx.filter='none';
+      const msg='Source disallows embedding — won\'t be printed';
+      ctx.font='bold 12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const tw=ctx.measureText(msg).width, mx=PRINT_WIDTH/2, my=y+h/2;
+      ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(mx-tw/2-8,my-10,tw+16,20);
+      ctx.fillStyle='#fff'; ctx.fillText(msg,mx,my);
     }
-    y += h;
+    y+=h;
   });
 }
 
 function makeCleanCanvas() {
-  const canvas = document.createElement('canvas');
-  canvas.width = PRINT_WIDTH;
-  const cleanBlocks = state.blocks.filter(b => !(b.type === 'image' && b.tainted));
-  drawBlocksOnCanvas(canvas, cleanBlocks, state.dither);
+  const canvas=document.createElement('canvas'); canvas.width=PRINT_WIDTH;
+  drawBlocksOnCanvas(canvas,state.blocks.filter(b=>!(b.type==='image'&&b.tainted)),state.dither);
   return canvas;
 }
 
 function renderPreview() {
-  const canvas = document.getElementById('preview');
-  const ctx = canvas.getContext('2d');
-
-  const heights = state.blocks.map(b => blockHeight(ctx, b));
-  const totalH = heights.reduce((a, b) => a + b, 0);
-
-  blockYOffsets = [];
-  let cy = 0;
-  heights.forEach(h => { blockYOffsets.push({ y: cy, h }); cy += h; });
-
-  if (totalH === 0) {
-    canvas.height = 200;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, PRINT_WIDTH, 200);
-    ctx.fillStyle = '#ccc';
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Add blocks to see a preview', PRINT_WIDTH / 2, 100);
-    updateJsonPanel();
-    return;
+  const canvas=document.getElementById('preview'), ctx=canvas.getContext('2d');
+  const heights=state.blocks.map(b=>blockHeight(ctx,b)), totalH=heights.reduce((a,b)=>a+b,0);
+  blockYOffsets=[]; let cy=0; heights.forEach(h=>{blockYOffsets.push({y:cy,h});cy+=h;});
+  if (totalH===0) {
+    canvas.height=200; ctx.fillStyle='#fff'; ctx.fillRect(0,0,PRINT_WIDTH,200);
+    ctx.fillStyle='#ccc'; ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('Add blocks to see a preview',PRINT_WIDTH/2,100);
+    updateJsonPanel(); return;
   }
-
-  drawBlocksOnCanvas(canvas, state.blocks, state.dither);
-  updateJsonPanel();
+  drawBlocksOnCanvas(canvas,state.blocks,state.dither); updateJsonPanel();
 }
-
-// ── Status polling ─────────────────────────────────────────────────────────
 
 async function pollStatus() {
   try {
-    const res = await fetch('/design/status');
-    const data = await res.json();
-    console.log(JSON.stringify(data, null, 2));
-    const dot  = document.getElementById('status-dot');
-    const text = document.getElementById('status-text');
-    const sel  = document.getElementById('printer-select');
-
-    const prev = sel.value;
-    sel.innerHTML = '';
-
-    if (!data.printers || data.printers.length === 0) {
-      dot.className = 'dot disconnected';
-      text.textContent = 'No printer';
-      const opt = new Option('No printers', '');
-      opt.disabled = true;
-      sel.appendChild(opt);
-      sel.value = '';
-      document.getElementById('btn-print').disabled = true;
+    const res=await fetch('/design/status'), data=await res.json();
+    const dot=document.getElementById('status-dot'), sel=document.getElementById('printer-select');
+    const prev=sel.value||sel.dataset.preselect||''; sel.innerHTML='';
+    if (!data.printers||data.printers.length===0) {
+      dot.className='dt-printer-dot'; document.getElementById('btn-print').disabled=true;
+      sel.appendChild(Object.assign(new Option('No printers',''),{disabled:true})); sel.value='';
     } else {
-      document.getElementById('btn-print').disabled = false;
-      const anyOnline = data.printers.some(p => p.online);
-      dot.className = anyOnline ? 'dot connected' : 'dot disconnected';
-      text.textContent = anyOnline ? 'Printer Ready' : 'Printer Offline';
-
-      data.printers.forEach(p => {
-        if (p.type === 'shared') {
-          p.name += ' (key)';
-        }
-        const label = p.online ? p.name : p.name + ' (offline)';
-        sel.appendChild(new Option(label, p.address));
+      document.getElementById('btn-print').disabled=false;
+      const anyOnline=data.printers.some(p=>p.online);
+      dot.className='dt-printer-dot'+(anyOnline?' online':'');
+      data.printers.forEach(p=>{
+        if(p.type==='shared') p.name+=' (key)';
+        sel.appendChild(new Option(p.online?p.name:p.name+' (offline)',p.address));
       });
-
-      if (prev && data.printers.some(p => p.address === prev)) {
-        sel.value = prev;
-      } else {
-        const online = data.printers.find(p => p.online);
-        sel.value = online ? online.address : data.printers[0].address;
-      }
+      if(prev&&data.printers.some(p=>p.address===prev)) sel.value=prev;
+      else { const on=data.printers.find(p=>p.online); sel.value=on?on.address:data.printers[0].address; }
+      delete sel.dataset.preselect;
     }
   } catch {
-    document.getElementById('status-dot').className = 'dot disconnected';
-    document.getElementById('status-text').textContent = 'Server offline';
-    document.getElementById('btn-print').disabled = true;
+    document.getElementById('status-dot').className='dt-printer-dot';
+    document.getElementById('btn-print').disabled=true;
   }
-}
-
-// ── Print / Save ───────────────────────────────────────────────────────────
-
-function getCanvasBlob() {
-  return new Promise(resolve => makeCleanCanvas().toBlob(resolve, 'image/png'));
-}
-
-function _blocksForBackend(blocks) {
-  return blocks
-    .filter(b => !(b.type === 'image' && b.tainted))
-    .map(b => {
-      if (b.type === 'text')   return { type: 'text', text: b.text, fontFamily: b.fontFamily, fontSize: b.fontSize, bold: b.bold, align: b.align, layout: b.layout };
-      if (b.type === 'image')  return { type: 'image', imageSrc: b.imageSrc };
-      if (b.type === 'border') return { type: 'border', thickness: b.thickness, stroke: b.stroke };
-      return b;
-    });
 }
 
 async function printReceipt() {
-  if (state.blocks.length === 0) { showToast('Add some blocks first', 'error'); return; }
-
-  const printBtn = document.getElementById('btn-print');
-  printBtn.disabled = true;
-  printBtn.textContent = 'Printing…';
-
+  if (state.blocks.length===0){showToast('Add some blocks first','error');return;}
+  const btn=document.getElementById('btn-print'); btn.disabled=true; btn.textContent='Printing…';
   try {
-    const fd = new FormData();
-    fd.append('blocks', JSON.stringify(_blocksForBackend(state.blocks)));
-    fd.append('dither', state.dither ? 'true' : 'false');
-    fd.append('no_face', state.face ? 'false' : 'true');
-    fd.append('printer_address', document.getElementById('printer-select').value);
+    const fd=new FormData();
+    fd.append('blocks',JSON.stringify(_blocksForBackend(state.blocks)));
+    fd.append('dither',state.dither?'true':'false');
+    fd.append('no_face',state.face?'false':'true');
+    fd.append('printer_address',document.getElementById('printer-select').value);
+    const res=await fetch('/design/print-json',{method:'POST',body:fd}), data=await res.json();
+    if(!res.ok) showToast(data.error||'Print failed','error');
+    else showToast('Sent to printer ✓','success');
+  } catch { showToast('Network error','error'); }
+  finally { btn.disabled=false; btn.textContent='Print ↧'; }
+}
 
-    const res  = await fetch('/design/print-json', { method: 'POST', body: fd });
-    const data = await res.json();
-
-    if (!res.ok) showToast(data.error || 'Print failed', 'error');
-    else showToast('Sent to printer ✓', 'success');
-  } catch {
-    showToast('Network error', 'error');
-  } finally {
-    printBtn.disabled = false;
-    printBtn.textContent = 'Print';
-  }
+function _blocksForBackend(blocks) {
+  return blocks.filter(b=>!(b.type==='image'&&b.tainted)).map(b=>{
+    if(b.type==='text') return {type:'text',text:b.text,fontFamily:b.fontFamily,fontSize:b.fontSize,bold:b.bold,align:b.align,layout:b.layout};
+    if(b.type==='image') return {type:'image',imageSrc:b.imageSrc};
+    if(b.type==='border') return {type:'border',thickness:b.thickness,stroke:b.stroke};
+    return b;
+  });
 }
 
 function saveReceipt() {
-  if (state.blocks.length === 0) { showToast('Add some blocks first', 'error'); return; }
-  const a = document.createElement('a');
-  a.download = 'receipt.png';
-  a.href = makeCleanCanvas().toDataURL('image/png');
-  a.click();
-  showToast('Saved!', 'success');
+  if (state.blocks.length===0){showToast('Add some blocks first','error');return;}
+  const a=document.createElement('a'); a.download='receipt.png'; a.href=makeCleanCanvas().toDataURL('image/png'); a.click();
+  showToast('Saved!','success');
 }
-
-// ── Toast ──────────────────────────────────────────────────────────────────
 
 let toastTimer;
-function showToast(msg, type = '') {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = type;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = 'hidden'; }, 3000);
+function showToast(msg,type='') {
+  const el=document.getElementById('toast'); el.textContent=msg; el.className=type;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el.className='hidden';},3000);
 }
 
-// ── JSON panel ────────────────────────────────────────────────────────────
-
 function blocksToJson() {
-  return state.blocks.map(b => {
-    const { id, imageEl, tainted, ...rest } = b;
-    if (rest.type === 'image' && rest.imageSrc?.startsWith('data:')) {
-      return { ...rest, imageSrc: srcToToken.get(rest.imageSrc) ?? rest.imageSrc };
-    }
+  return state.blocks.map(b=>{
+    const{id,imageEl,tainted,...rest}=b;
+    if(rest.type==='image'&&rest.imageSrc?.startsWith('data:')) return{...rest,imageSrc:srcToToken.get(rest.imageSrc)??rest.imageSrc};
     return rest;
   });
 }
 
-function updateJsonPanel(force = false) {
-  const ta = document.getElementById('json-textarea');
-  if (!force && document.activeElement === ta) return;
-  const json = blocksToJson();
-  ta.value = JSON.stringify(json, null, 2);
-  ta.classList.remove('error');
-  const hasTokens = json.some(b => b.type === 'image' && b.imageSrc?.startsWith('@'));
-  document.getElementById('json-token-warning').style.display = hasTokens ? '' : 'none';
+function updateJsonPanel(force=false) {
+  const ta=document.getElementById('json-textarea');
+  if(!force&&document.activeElement===ta) return;
+  const json=blocksToJson(); ta.value=JSON.stringify(json,null,2); ta.classList.remove('error');
+  const hasTokens=json.some(b=>b.type==='image'&&b.imageSrc?.startsWith('@'));
+  document.getElementById('json-token-warning').style.display=hasTokens?'':'none';
 }
 
-function toggleJsonPanel() {
-  document.getElementById('json-panel').classList.toggle('collapsed');
-}
+function toggleJsonPanel() { document.getElementById('json-panel').classList.toggle('collapsed'); }
 
 function copyJson() {
-  const data = state.blocks.map(b => { const { id, imageEl, tainted, ...rest } = b; return rest; });
-  const json = JSON.stringify(data, null, 2);
-  navigator.clipboard.writeText(json).then(
-    () => showToast('JSON copied', 'success'),
-    () => showToast('Copy failed', 'error')
+  const data=state.blocks.map(b=>{const{id,imageEl,tainted,...rest}=b;return rest;});
+  navigator.clipboard.writeText(JSON.stringify(data,null,2)).then(
+    ()=>showToast('JSON copied','success'),
+    ()=>showToast('Copy failed','error')
   );
 }
 
 async function loadImageSrc(src) {
-  if (src.startsWith('@')) {
-    const entry = imageRegistry.get(src);
-    return entry ? entry.imageEl : null;
-  }
-  return new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
+  if(src.startsWith('@')){const entry=imageRegistry.get(src);return entry?entry.imageEl:null;}
+  return new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;});
 }
 
 async function fetchImageViaProxy(url) {
   try {
-    const fd = new FormData();
-    fd.append('url', url);
-    const res = await fetch('/design/fetch-image', { method: 'POST', body: fd });
-    const json = await res.json();
-    return res.ok ? json.data : null;
-  } catch (_) { return null; }
+    const fd=new FormData(); fd.append('url',url);
+    const res=await fetch('/design/fetch-image',{method:'POST',body:fd}), json=await res.json();
+    return res.ok?json.data:null;
+  } catch(_){return null;}
 }
 
 async function applyJsonToState(raw) {
-  let blocks;
-  try { blocks = JSON.parse(raw); } catch { return false; }
-  if (!Array.isArray(blocks)) return false;
-
-  const loaded = await Promise.all(blocks.map(async b => {
-    const block = { ...b, id: state.nextId++ };
-    if (block.type === 'image' && block.imageSrc) {
-      if (block.imageSrc.startsWith('@')) {
-        const entry = imageRegistry.get(block.imageSrc);
-        if (entry) {
-          block.imageSrc = entry.src;
-          block.imageEl = entry.imageEl;
-          block.tainted = entry.imageEl ? checkImageTaint(entry.imageEl) : false;
-        } else { block.imageEl = null; block.tainted = false; }
-      } else if (block.imageSrc.startsWith('http://') || block.imageSrc.startsWith('https://')) {
-        const dataUrl = await fetchImageViaProxy(block.imageSrc);
-        if (dataUrl) {
-          const img = await loadImageSrc(dataUrl);
-          if (img) {
-            const scaledSrc = scaleImageToReceiptWidth(img);
-            block.imageSrc = scaledSrc;
-            block.imageEl = await loadImageSrc(scaledSrc);
-            block.tainted = false;
-            if (block.imageEl) registerImage(scaledSrc, block.imageEl);
-          } else { block.imageEl = null; block.tainted = false; }
-        } else {
-          block.imageEl = await loadImageSrc(block.imageSrc);
-          block.tainted = block.imageEl ? checkImageTaint(block.imageEl) : false;
-        }
+  let blocks; try{blocks=JSON.parse(raw);}catch{return false;}
+  if(!Array.isArray(blocks)) return false;
+  const loaded=await Promise.all(blocks.map(async b=>{
+    const block={...b,id:state.nextId++};
+    if(block.type==='image'&&block.imageSrc){
+      if(block.imageSrc.startsWith('@')){
+        const entry=imageRegistry.get(block.imageSrc);
+        if(entry){block.imageSrc=entry.src;block.imageEl=entry.imageEl;block.tainted=entry.imageEl?checkImageTaint(entry.imageEl):false;}
+        else{block.imageEl=null;block.tainted=false;}
+      } else if(block.imageSrc.startsWith('http://')||block.imageSrc.startsWith('https://')){
+        const dataUrl=await fetchImageViaProxy(block.imageSrc);
+        if(dataUrl){const img=await loadImageSrc(dataUrl);if(img){const scaledSrc=scaleImageToReceiptWidth(img);block.imageSrc=scaledSrc;block.imageEl=await loadImageSrc(scaledSrc);block.tainted=false;if(block.imageEl)registerImage(scaledSrc,block.imageEl);}else{block.imageEl=null;block.tainted=false;}}
+        else{block.imageEl=await loadImageSrc(block.imageSrc);block.tainted=block.imageEl?checkImageTaint(block.imageEl):false;}
       } else {
-        const img = await loadImageSrc(block.imageSrc);
-        if (img) {
-          const scaledSrc = scaleImageToReceiptWidth(img);
-          block.imageSrc = scaledSrc;
-          block.imageEl = await loadImageSrc(scaledSrc);
-          block.tainted = false;
-          if (block.imageEl) registerImage(scaledSrc, block.imageEl);
-        } else { block.imageEl = null; block.tainted = false; }
+        const img=await loadImageSrc(block.imageSrc);
+        if(img){const scaledSrc=scaleImageToReceiptWidth(img);block.imageSrc=scaledSrc;block.imageEl=await loadImageSrc(scaledSrc);block.tainted=false;if(block.imageEl)registerImage(scaledSrc,block.imageEl);}
+        else{block.imageEl=null;block.tainted=false;}
       }
-    } else {
-      block.imageEl = null;
-    }
+    } else {block.imageEl=null;}
     return block;
   }));
-
-  state.blocks = loaded;
-  refreshUI();
-  return true;
+  state.blocks=loaded; refreshUI(); return true;
 }
 
 let jsonDebounceTimer;
 function onJsonInput() {
-  const ta = document.getElementById('json-textarea');
+  const ta=document.getElementById('json-textarea');
   clearTimeout(jsonDebounceTimer);
-  jsonDebounceTimer = setTimeout(async () => {
-    const ok = await applyJsonToState(ta.value);
-    ta.classList.toggle('error', !ok);
-    if (ok) updateJsonPanel(true);
-  }, 500);
+  jsonDebounceTimer=setTimeout(async()=>{const ok=await applyJsonToState(ta.value);ta.classList.toggle('error',!ok);if(ok)updateJsonPanel(true);},500);
 }
 
-// ── Init ───────────────────────────────────────────────────────────────────
+// Sync toggle visual state with checkbox
+document.querySelectorAll('.dt-toggle').forEach(function(cb) {
+  var track = cb.nextElementSibling && cb.nextElementSibling.querySelector('.toggle__track');
+  if (!track) return;
+  function syncTrack() {
+    if (cb.checked) track.classList.add('toggle__track--on');
+    else track.classList.remove('toggle__track--on');
+  }
+  syncTrack();
+  cb.addEventListener('change', syncTrack);
+});
 
+document.getElementById('face-toggle').onchange = function(e) { state.face = e.target.checked; };
+document.getElementById('dither-toggle').onchange = function(e) { state.dither = e.target.checked; renderPreview(); };
+
+// Pre-populate printer from URL param
 (function() {
-  var btn = document.getElementById('theme-toggle');
-  if (!btn) return;
-  btn.addEventListener('click', function() {
-    var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
-  });
+  var params = new URLSearchParams(location.search);
+  var addr = params.get('printer');
+  if (addr) {
+    var sel = document.getElementById('printer-select');
+    // Will be set when pollStatus fills the select
+    sel.dataset.preselect = addr;
+  }
 })();
-
-document.getElementById('face-toggle').onchange = e => { state.face = e.target.checked; };
-document.getElementById('dither-toggle').onchange = e => { state.dither = e.target.checked; renderPreview(); };
 
 pollStatus();
 setInterval(pollStatus, 4000);
 refreshUI();
 </script>
-</body>
-</html>
+{% endblock %}
