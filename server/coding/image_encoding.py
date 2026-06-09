@@ -42,9 +42,13 @@ def rle(lengths):
 
 
 def resize_384(im):
-    """ Resize the image to be at most 384 pixels wide, maintaining aspect ratio."""
+    """ Resize the image to exactly 384 pixels wide, maintaining aspect ratio.
+
+    Scale both up and down: if a narrower image is left unscaled, the later crop
+    pads it to 384 on the right edge only, giving an uneven right margin.
+    """
     w, h = im.size
-    if w > 384:
+    if w != 384:
         new_h = int(h * (384 / w))
         im = im.resize((384, new_h), resample=Image.LANCZOS)
     return im
