@@ -33,7 +33,7 @@
 {# ── Page header ────────────────────────────────────────── #}
 <div class="lp-page-header">
   <div>
-    <p class="lp-breadcrumb">Receipts ▸ Devices</p>
+    {# <p class="lp-breadcrumb">Receipts ▸ Devices</p> #}
     <h1 class="lp-page-title">Your printers</h1>
   </div>
   <div class="lp-page-stats">
@@ -54,7 +54,7 @@
           <span class="label">Little Printer</span>
           <h2 class="printer-card__name">{{ printer.name or printer.device_address }}</h2>
         </div>
-        <div style="color:var(--lp-ink);flex:none;margin-left:8px">{{ printer_face_sm() }}</div>
+        <div style="color:var(--lp-ink);flex:none;margin-left:8px">{{ printer_face() }}</div>
       </div>
 
       <hr class="dashed-rule">
@@ -81,16 +81,23 @@
         </div>
       </div>
 
-      <div class="printer-card__code" data-copy="{{ printer.used_claim_code or printer.device_address }}" title="Click to copy">
-        <span>{{ printer.used_claim_code or printer.device_address }}</span>
-        {{ copy_icon() }}
-      </div>
-
       <div class="printer-card__actions">
-        <a href="/design?printer={{ printer.device_address }}" class="btn btn--primary btn--small btn--full">Design →</a>
-        <form method="post" action="/printer/{{ printer.id }}/rename" class="inline-form" style="flex:none">
-          <button type="submit" class="btn btn--small" onclick="return promptRename(this, '{{ (printer.name or '')|e }}')">Rename</button>
-          <input type="hidden" name="name" id="rename-input-{{ printer.id }}" value="{{ printer.name or '' }}">
+        <a href="/design?printer={{ printer.device_address }}" class="btn btn--primary btn--small btn--full">Design Receipt →</a>
+        <div class="lp-dropdown" style="flex:none">
+          <button type="button" class="btn btn--small lp-dropdown__toggle" onclick="toggleMenu(this)"
+                  aria-haspopup="true" aria-expanded="false" aria-label="Printer actions">⋯</button>
+          <div class="lp-dropdown__menu" hidden>
+            <a href="/printer/{{ printer.id }}" class="lp-dropdown__item">Printer Details</a>
+            <button type="button" class="lp-dropdown__item"
+                    onclick="renamePrinter({{ printer.id }}, '{{ (printer.name or '')|e }}')">Rename</button>
+            <form method="post" action="/printer/{{ printer.id }}/remove"
+                  onsubmit="return confirm('Delete this printer? This cannot be undone.')">
+              <button type="submit" class="lp-dropdown__item lp-dropdown__item--danger">Delete</button>
+            </form>
+          </div>
+        </div>
+        <form method="post" action="/printer/{{ printer.id }}/rename" id="rename-form-{{ printer.id }}" hidden>
+          <input type="hidden" name="name" value="{{ printer.name or '' }}">
         </form>
       </div>
     </div>
@@ -105,7 +112,7 @@
           <span class="label">Pending claim</span>
           <h2 class="printer-card__name">{{ claim.name or claim.claim_code }}</h2>
         </div>
-        <div style="color:var(--lp-dot);flex:none;margin-left:8px">{{ printer_face_sm() }}</div>
+        <div style="color:var(--lp-dot);flex:none;margin-left:8px">{{ printer_face() }}</div>
       </div>
       <hr class="dashed-rule">
       <div class="printer-card__meta">
@@ -127,7 +134,7 @@
 
   {# ── Claim tile ─────────────────────────────────────────── #}
   <div class="claim-tile">
-    <div class="claim-tile__icon">{{ printer_face_sm() }}</div>
+    <div class="claim-tile__icon">{{ printer_face() }}</div>
     <div class="claim-tile__title">Claim a printer</div>
     <p class="claim-tile__desc">Print a claim code from your device, then enter it here to pair.</p>
     <div class="claim-tile__actions">
@@ -158,20 +165,50 @@
     <span class="status-dot"></span>{{ 'Online' if is_online else 'Offline' }}
   </span>
   <div class="shared-row__actions">
-    <a href="/design?printer={{ key.printer.device_address }}" class="btn btn--small">Design →</a>
+    <a href="/design?printer={{ key.printer.device_address }}" class="btn btn--small">Design Receipt →</a>
   </div>
 </div>
 {% endfor %}
 {% endif %}
 
 <script>
-function promptRename(btn, current) {
+function renamePrinter(id, current) {
   var name = prompt('Rename printer:', current);
-  if (name === null) return false;
-  var form = btn.closest('form');
-  form.querySelector('input[type=hidden]').value = name;
-  return true;
+  if (name === null) return;
+  var form = document.getElementById('rename-form-' + id);
+  form.querySelector('input[name=name]').value = name;
+  form.submit();
 }
+function toggleMenu(btn) {
+  var menu = btn.nextElementSibling;
+  var open = menu.hidden === false;
+  // Close any other open menus
+  document.querySelectorAll('.lp-dropdown__menu').forEach(function(m) {
+    m.hidden = true;
+    m.previousElementSibling.setAttribute('aria-expanded', 'false');
+  });
+  if (!open) {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+  }
+}
+// Close menus on outside click or Escape
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.lp-dropdown')) {
+    document.querySelectorAll('.lp-dropdown__menu').forEach(function(m) {
+      m.hidden = true;
+      m.previousElementSibling.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.lp-dropdown__menu').forEach(function(m) {
+      m.hidden = true;
+      m.previousElementSibling.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
 // Copy code on card click
 document.querySelectorAll('.printer-card__code[data-copy]').forEach(function(el) {
   el.addEventListener('click', function() {

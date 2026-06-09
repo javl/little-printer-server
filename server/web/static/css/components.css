@@ -14,6 +14,7 @@
   text-transform: uppercase;
   color: var(--lp-ink);
   text-decoration: none;
+  border-radius: 9999px;
 }
 .nav-item:hover:not(.nav-item--active) { background: rgba(0,0,0,0.04); }
 .nav-item--active {
@@ -255,13 +256,54 @@
 .printer-card__actions .btn--primary,
 .printer-card__actions .btn-primary { flex: 1; }
 
+/* ── Dropdown menu ────────────────────────────────────── */
+
+.lp-dropdown { position: relative; }
+.lp-dropdown__toggle {
+  padding-left: 10px;
+  padding-right: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.lp-dropdown__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  background: var(--lp-paper, #fff);
+  border: 1px solid var(--lp-ink);
+  box-shadow: 3px 3px 0 var(--lp-ink);
+}
+.lp-dropdown__menu[hidden] { display: none; }
+.lp-dropdown__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--lp-ink);
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--lp-dot);
+  cursor: pointer;
+  text-decoration: none;
+}
+.lp-dropdown__menu form:last-child .lp-dropdown__item,
+.lp-dropdown__item:last-child { border-bottom: none; }
+.lp-dropdown__item:hover { background: var(--lp-faint); }
+.lp-dropdown__item--danger { color: var(--lp-danger); }
+
 /* ── Claim tile ───────────────────────────────────────── */
 
 .claim-tile {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border: 2px dashed var(--lp-dot);
+  border: 1px dashed var(--lp-dot);
   padding: 20px;
   align-items: center;
   justify-content: center;
@@ -396,7 +438,7 @@ label select {
 label input:focus,
 label textarea:focus,
 label select:focus {
-  outline: 2px solid var(--lp-blue);
+  outline: 1px solid var(--lp-blue);
   outline-offset: 1px;
   border-color: transparent;
 }
@@ -443,7 +485,7 @@ label select:focus {
   font-family: var(--lp-font-sans);
 }
 .inline-input:focus {
-  outline: 2px solid var(--lp-blue);
+  outline: 1px solid var(--lp-blue);
   outline-offset: 1px;
   border-color: transparent;
 }
@@ -558,7 +600,7 @@ code {
 /* ── Drop zone ────────────────────────────────────────── */
 
 .drop-zone {
-  border: 2px dashed var(--lp-faint);
+  border: 1px dashed var(--lp-faint);
   padding: 20px 16px;
   text-align: center;
   cursor: pointer;
@@ -730,6 +772,24 @@ p { margin: 0 0 12px; color: var(--lp-ink); font-family: var(--lp-font-sans); }
   gap: 16px;
   margin-top: 16px;
 }
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 360px);
+  gap: 32px;
+  align-items: start;
+  margin-top: 16px;
+}
+.dashboard-col-title {
+  font-family: var(--lp-font-disp);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--lp-ink);
+  margin: 0 0 8px;
+}
+@media (max-width: 820px) {
+  .dashboard-columns { grid-template-columns: 1fr; }
+}
+
 .printer-card-pending { border-color: rgba(213,163,50,0.3); }
 .printer-card-header {
   display: flex;

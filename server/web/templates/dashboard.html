@@ -4,11 +4,13 @@
 <h1>Welcome, {{user.display_name or user.username}}!</h1>
 <p class="page-subtitle">Send an image to one of your printers.</p>
 
+<div class="dashboard-columns">
+<div class="dashboard-col">
 {% if printers or shared_keys or pending_claims %}
 <div class="printer-cards">
   {% for printer in printers %}
   {% set is_online = printer.device_address in online %}
-  <div class="printer-card">
+  <div class="printer-card p-3">
     <div class="printer-card-header">
       <span class="printer-card-name">{{ printer.name or printer.device_address }} <span class="tag owner">Your printer</span></span>
       <span class="status {{ 'online' if is_online else 'offline' }}">{{ 'Online' if is_online else 'Offline' }}</span>
@@ -78,4 +80,32 @@
 <a href="/claim" class="btn">Claim a printer!</a>
 
 {% endif %}
+</div>
+
+<div class="dashboard-col">
+  <h2 class="dashboard-col-title">Your subscriptions</h2>
+  {% if publications %}
+  <table class="message-table">
+    <thead>
+      <tr>
+        <th>Publication</th>
+        <th>Author</th>
+        <th>Last print</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pub in publications %}
+      <tr>
+        <td><a href="/publications/{{ pub.publication.id }}">{{ pub.publication.title }}</a></td>
+        <td>{{ pub.publication.owner.display_name or pub.publication.owner.username }}</td>
+        <td>{{ pub.last_print_at.strftime('%Y-%m-%d %H:%M') if pub.last_print_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--text-secondary)">Not subscribed to any publications. <a href="/publications">Browse publications</a></p>
+  {% endif %}
+</div>
+</div>
 {% endblock %}

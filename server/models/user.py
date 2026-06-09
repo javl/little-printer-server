@@ -27,8 +27,8 @@ class User(Base):
 
     printers = relationship("Printer", secondary="printer_user", back_populates="users")
     added_print_keys = relationship("PrintKey", secondary="user_print_key", back_populates="users")
-    owned_feeds = relationship("Feed", back_populates="owner")
-    feed_subscriptions = relationship("FeedSubscription", back_populates="subscriber")
+    owned_publications = relationship("Publication", back_populates="owner")
+    publication_subscriptions = relationship("PublicationSubscription", back_populates="subscriber")
 
     def generate_api_key(self) -> None:
         self.api_key = "".join(

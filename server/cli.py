@@ -13,7 +13,7 @@ from server.db import engine, SessionLocal, Base
 
 
 def _init_db():
-    from server.models import user, hardware, messages  # noqa: register all models
+    from server.models import user, hardware, messages, publications  # noqa: register all models
     Base.metadata.create_all(bind=engine)
 
 

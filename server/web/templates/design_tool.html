@@ -9,7 +9,7 @@
     height: 54px;
     flex: none;
     background: var(--lp-paper);
-    border-bottom: 2px dashed var(--lp-ink);
+    border-bottom: 1px dashed var(--lp-ink);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -85,7 +85,7 @@
     display: flex;
     flex-direction: column;
     background: var(--lp-panel);
-    border-right: 2px dashed var(--lp-ink);
+    border-right: 1px dashed var(--lp-ink);
   }
   #editor-panel-label {
     font-family: var(--lp-font-mono);
@@ -242,7 +242,7 @@
 
   /* ── Image drop zone ── */
   .image-drop-zone {
-    border: 2px dashed var(--lp-faint);
+    border: 1px dashed var(--lp-faint);
     padding: 20px 16px;
     text-align: center;
     cursor: pointer;
@@ -330,7 +330,7 @@
     display: flex;
     flex-direction: column;
     background: var(--lp-card);
-    border-left: 2px dashed var(--lp-ink);
+    border-left: 1px dashed var(--lp-ink);
     transition: width 0.2s ease;
     overflow: hidden;
   }
@@ -471,7 +471,7 @@
 
 {# ── Designer toolbar ── #}
 <div id="designer-toolbar">
-  <div class="dt-left">
+  {# <div class="dt-left">
     <a href="/" class="dt-back">
       <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -481,27 +481,27 @@
     </a>
     <div class="dt-sep"></div>
     <span class="dt-title">Receipt Designer</span>
-  </div>
+  </div> #}
   <div class="dt-right">
     <input type="checkbox" class="dt-toggle" id="face-toggle" checked>
     <label class="toggle" for="face-toggle">
       <span class="toggle__track toggle__track--on"><span class="toggle__thumb"></span></span>
-      <span class="toggle__label">FACE AFTER</span>
+      <span class="toggle__label">Print face after receipt</span>
     </label>
 
     <input type="checkbox" class="dt-toggle" id="dither-toggle" checked>
     <label class="toggle" for="dither-toggle">
       <span class="toggle__track toggle__track--on"><span class="toggle__thumb"></span></span>
-      <span class="toggle__label">DITHER</span>
+      <span class="toggle__label">Dither</span>
     </label>
 
     <span id="status-indicator">
       <span class="dt-printer-dot" id="status-dot"></span>
-      <select id="printer-select" title="Select printer" style="border:1.5px solid var(--lp-faint);padding:5px 8px;background:transparent;font-family:var(--lp-font-mono);font-size:11px;color:var(--lp-ink);max-width:180px;cursor:pointer;"></select>
+      <select id="printer-select" title="Select printer" style="border:1.5px solid var(--lp-faint);padding:5px 8px;background:transparent;font-family:var(--lp-font-mono);font-size:11px;color:var(--lp-ink);max-width:240px;cursor:pointer;"></select>
     </span>
 
     <button class="btn btn--primary btn--small" id="btn-print" onclick="printReceipt()">Print ↧</button>
-    <button class="btn btn--small" id="btn-save" onclick="saveReceipt()">Save</button>
+    <button class="btn btn--small" id="btn-save" onclick="saveReceipt()">Save as image</button>
   </div>
 </div>
 
@@ -1071,8 +1071,11 @@ async function pollStatus() {
       const anyOnline=data.printers.some(p=>p.online);
       dot.className='dt-printer-dot'+(anyOnline?' online':'');
       data.printers.forEach(p=>{
-        if(p.type==='shared') p.name+=' (key)';
-        sel.appendChild(new Option(p.online?p.name:p.name+' (offline)',p.address));
+        let label=p.name;
+        if(p.type==='shared') label+=' (key)';
+        else if(p.type==='publication') label='📰 '+label+' ('+(p.subscriber_count||0)+')';
+        if(!p.online) label+=' (offline)';
+        sel.appendChild(new Option(label,p.address));
       });
       if(prev&&data.printers.some(p=>p.address===prev)) sel.value=prev;
       else { const on=data.printers.find(p=>p.online); sel.value=on?on.address:data.printers[0].address; }
@@ -1095,6 +1098,7 @@ async function printReceipt() {
     fd.append('printer_address',document.getElementById('printer-select').value);
     const res=await fetch('/design/print-json',{method:'POST',body:fd}), data=await res.json();
     if(!res.ok) showToast(data.error||'Print failed','error');
+    else if(data.targets>1) showToast('Sent to '+data.sent+'/'+data.targets+' printers ✓','success');
     else showToast('Sent to printer ✓','success');
   } catch { showToast('Network error','error'); }
   finally { btn.disabled=false; btn.textContent='Print ↧'; }

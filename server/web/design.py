@@ -16,12 +16,25 @@ from server.db import get_db
 from server.coding import design_renderer, image_encoding, encoders
 from server.models.hardware import Printer
 from server.models.messages import Message
+from server.models.publications import Publication, PublicationSubscription
 
 from server.protocol import registry
 from server.web.deps import templates, require_user, get_current_user
 import datetime
 
+from sqlalchemy.orm import joinedload
+
 from server.web.printers import _get_owned_printers, _get_shared_keys
+
+
+def _get_owned_publications(user_id: int, db: Session) -> list[Publication]:
+    return (
+        db.query(Publication)
+        .options(joinedload(Publication.subscriptions).joinedload(PublicationSubscription.printer))
+        .filter(Publication.owner_id == user_id)
+        .order_by(Publication.created.desc())
+        .all()
+    )
 
 
 def _get_accessible_printers(user_id: int, db: Session) -> list[Printer]:
@@ -76,9 +89,25 @@ async def design_status(request: Request, db: Session = Depends(get_db)):
             "name": p.name or p.device_address,
             "online": registry.device_is_online(p.device_address),
             "ownership": p.ownership,
+            "type": p.ownership,
         }
         for p in printers
     ]
+
+    for pub in _get_owned_publications(user.id, db):
+        online = any(
+            registry.device_is_online(s.printer.device_address)
+            for s in pub.subscriptions
+        )
+        printer_list.append({
+            "address": f"pub:{pub.id}",
+            "name": pub.title,
+            "online": online,
+            "ownership": "publication",
+            "type": "publication",
+            "subscriber_count": len(pub.subscriptions),
+        })
+
     return JSONResponse({
         "printers": printer_list,
         "network": "up" if any(p["online"] for p in printer_list) else "down",
@@ -174,6 +203,60 @@ async def design_print_image(
     return JSONResponse({"status": "ok", "print_id": print_id})
 
 
+def _resolve_targets(printer_address: str, user, db: Session):
+    """Resolve the print target into a list of printers.
+
+    Returns (printers, publication). ``printer_address`` may be a device
+    address, empty (auto-pick), or ``pub:<id>`` to fan out to all printers
+    subscribed to that publication.
+    """
+    if printer_address.startswith("pub:"):
+        try:
+            pub_id = int(printer_address[len("pub:"):])
+        except ValueError:
+            return [], None
+        publication = (
+            db.query(Publication)
+            .options(joinedload(Publication.subscriptions).joinedload(PublicationSubscription.printer))
+            .filter(Publication.id == pub_id, Publication.owner_id == user.id)
+            .first()
+        )
+        if publication is None:
+            return [], None
+        return [s.printer for s in publication.subscriptions], publication
+
+    printers = _get_accessible_printers(user.id, db)
+    if printer_address:
+        printer = next((p for p in printers if p.device_address == printer_address), None)
+    else:
+        printer = next((p for p in printers if registry.device_is_online(p.device_address)), None) or (printers[0] if printers else None)
+    return ([printer] if printer else []), None
+
+
+async def _send_to_printer(printer, pixels_image, *, no_face: str, sender_name: str, db: Session, keep: int) -> bool:
+    """Encode and send a rendered image to one printer, recording a Message. Returns True if delivered."""
+    print_id = Message.get_next_print_id(db)
+    cmd = encoders.encode_print(
+        print_id, printer.device_address, pixels_image,
+        face=no_face != "true", rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print,
+    )
+    sent = await registry.send_to_device(printer.device_address, cmd)
+
+    buf = io.BytesIO()
+    pixels_image.save(buf, format="PNG")
+    msg = Message(
+        pixels=buf.getvalue(),
+        print_id=print_id,
+        sender_name=sender_name,
+        target_printer_id=printer.id,
+    )
+    db.add(msg)
+    printer.last_print_at = datetime.datetime.utcnow()
+    db.commit()
+    Message.prune_history(db, printer.id, keep)
+    return sent
+
+
 @router.post("/print-json")
 async def design_print_json(
     request: Request,
@@ -187,12 +270,10 @@ async def design_print_json(
     if not user:
         return JSONResponse({"error": "not authenticated"}, status_code=401)
 
-    printers = _get_accessible_printers(user.id, db)
-    if printer_address:
-        printer = next((p for p in printers if p.device_address == printer_address), None)
-    else:
-        printer = next((p for p in printers if registry.device_is_online(p.device_address)), None) or (printers[0] if printers else None)
-    if not printer:
+    targets, publication = _resolve_targets(printer_address, user, db)
+    if not targets:
+        if publication is not None:
+            return JSONResponse({"error": "publication has no subscribers"}, status_code=503)
         return JSONResponse({"error": "no printer"}, status_code=503)
 
     try:
@@ -202,29 +283,20 @@ async def design_print_json(
     except Exception as exc:
         return JSONResponse({"error": f"invalid blocks: {exc}"}, status_code=400)
 
+    printername = publication.title if publication else (targets[0].name or "")
     try:
-        rgba = design_renderer.render_blocks(block_list, username=user.display_name or "", printername=printer.name or "")
+        rgba = design_renderer.render_blocks(block_list, username=user.display_name or "", printername=printername)
         pixels_image = image_encoding.png_pipeline(rgba)
     except Exception as exc:
         return JSONResponse({"error": f"render error: {exc}"}, status_code=400)
 
-    print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=no_face != "true", rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
-    sent = await registry.send_to_device(printer.device_address, cmd)
-    if not sent:
+    sender_name = f"publication:{publication.title}" if publication else user.username
+    sent_count = 0
+    for printer in targets:
+        if await _send_to_printer(printer, pixels_image, no_face=no_face, sender_name=sender_name, db=db, keep=user.print_history_amount):
+            sent_count += 1
+
+    if sent_count == 0:
         return JSONResponse({"error": "could not reach printer"}, status_code=503)
 
-    buf = io.BytesIO()
-    pixels_image.save(buf, format="PNG")
-    msg = Message(
-        pixels=buf.getvalue(),
-        print_id=print_id,
-        sender_name=user.username,
-        target_printer_id=printer.id,
-    )
-    db.add(msg)
-    printer.last_print_at = datetime.datetime.utcnow()
-    db.commit()
-    Message.prune_history(db, printer.id, user.print_history_amount)
-
-    return JSONResponse({"status": "ok", "print_id": print_id})
+    return JSONResponse({"status": "ok", "sent": sent_count, "targets": len(targets)})

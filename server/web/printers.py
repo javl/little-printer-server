@@ -4,12 +4,14 @@ import datetime
 
 from fastapi import APIRouter, Request, Form, Depends, UploadFile, File, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session, joinedload
 
 from server.db import get_db
 from server.coding import claiming, image_encoding, encoders
 from server.models.hardware import Printer, ClaimCode, PrintKey, user_print_key
 from server.models.messages import Message
+from server.models.publications import Publication, PublicationSubscription
 from server.protocol import registry
 from server.models.user import User
 from server.coding import design_renderer
@@ -81,6 +83,7 @@ async def landing(request: Request, db: Session = Depends(get_db)):
         printers = _get_owned_printers(user.id, db)
         pending_claims = _get_pending_claims(user.id, db)
         shared_keys = _get_shared_keys(user.id, db)
+        publications = _get_subscribed_publications(user.id, db)
         online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
         online |= {k.printer.device_address for k in shared_keys if registry.device_is_online(k.printer.device_address)}
         return templates.TemplateResponse(request, "dashboard.html", {
@@ -88,6 +91,7 @@ async def landing(request: Request, db: Session = Depends(get_db)):
             "printers": printers,
             "pending_claims": pending_claims,
             "shared_keys": shared_keys,
+            "publications": publications,
             "online": online,
         })
     return templates.TemplateResponse(request, "landing.html")
@@ -110,8 +114,8 @@ async def printers_page(request: Request, db: Session = Depends(get_db)):
     })
 
 
-@router.get("/printers/all", response_class=HTMLResponse)
-async def all_printers_page(request: Request, db: Session = Depends(get_db)):
+@router.get("/admin", response_class=HTMLResponse)
+async def admin_page(request: Request, db: Session = Depends(get_db)):
     user = require_admin(request, db)
     printers = (
         db.query(Printer)
@@ -119,16 +123,24 @@ async def all_printers_page(request: Request, db: Session = Depends(get_db)):
         .order_by(Printer.created.desc(), Printer.id.desc())
         .all()
     )
-    online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
-    return templates.TemplateResponse(request, "all_printers.html", {
+    bridges = (
+        db.query(Bridge)
+        .order_by(Bridge.created.desc(), Bridge.id.desc())
+        .all()
+    )
+    printers_online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
+    bridges_online = {b.bridge_address for b in bridges if registry.get(b.bridge_address) is not None}
+    return templates.TemplateResponse(request, "admin.html", {
         "user": user,
         "num_users": len(db.query(User).all()),
         "printers": printers,
-        "online": online,
+        "bridges": bridges,
+        "printers_online": printers_online,
+        "bridges_online": bridges_online,
     })
 
 
-@router.post("/printers/all/{printer_id}/delete")
+@router.post("/admin/printers/{printer_id}/delete")
 async def admin_delete_printer(printer_id: int, request: Request, db: Session = Depends(get_db)):
     require_admin(request, db)
     printer = db.query(Printer).filter_by(id=printer_id).first()
@@ -139,7 +151,19 @@ async def admin_delete_printer(printer_id: int, request: Request, db: Session = 
     db.delete(printer)
     db.commit()
     flash(request, f"Printer {printer.device_address} fully deleted.")
-    return RedirectResponse("/printers/all", status_code=303)
+    return RedirectResponse("/admin", status_code=303)
+
+
+@router.post("/admin/bridges/{bridge_id}/delete")
+async def admin_delete_bridge(bridge_id: int, request: Request, db: Session = Depends(get_db)):
+    require_admin(request, db)
+    bridge = db.query(Bridge).filter_by(id=bridge_id).first()
+    if bridge is None:
+        raise HTTPException(404)
+    db.delete(bridge)
+    db.commit()
+    flash(request, f"Bridge {bridge.bridge_address} deleted.")
+    return RedirectResponse("/admin", status_code=303)
 
 
 @router.get("/claim", response_class=HTMLResponse)
@@ -566,6 +590,43 @@ def _get_shared_keys(user_id: int, db: Session) -> list[PrintKey]:
     for printer in printers:
         printer.type = "shared"
     return printers
+
+
+def _get_subscribed_publications(user_id: int, db: Session) -> list[dict]:
+    """Publications the user subscribed to, deduped by publication.
+
+    Each entry: publication, printer count, last print date across the user's
+    subscribed printers for that publication.
+    """
+    subs = (
+        db.query(PublicationSubscription)
+        .options(joinedload(PublicationSubscription.publication).joinedload(Publication.owner))
+        .filter(PublicationSubscription.subscriber_id == user_id)
+        .all()
+    )
+
+    by_publication: dict[int, dict] = {}
+    for sub in subs:
+        entry = by_publication.setdefault(sub.publication_id, {"publication": sub.publication, "printer_ids": []})
+        entry["printer_ids"].append(sub.printer_id)
+
+    publications = []
+    for entry in by_publication.values():
+        publication = entry["publication"]
+        last_print = db.execute(
+            select(func.max(Message.created)).where(
+                Message.sender_name == f"publication:{publication.title}",
+                Message.target_printer_id.in_(entry["printer_ids"]),
+            )
+        ).scalar()
+        publications.append({
+            "publication": publication,
+            "printer_count": len(entry["printer_ids"]),
+            "last_print_at": last_print,
+        })
+
+    publications.sort(key=lambda p: p["publication"].title.lower())
+    return publications
 
 
 def _user_has_printer(printer: Printer, user_id: int) -> bool:

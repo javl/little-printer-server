@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}{% if feed %}Edit feed{% else %}Create feed{% endif %} — Little Printer{% endblock %}
+{% block title %}{% if publication %}Edit publication{% else %}Create publication{% endif %} — Little Printer{% endblock %}
 {% block content %}
-<h1>{% if feed %}Edit feed details{% else %}Create feed{% endif %}</h1>
+<h1>{% if publication %}Edit publication details{% else %}Create publication{% endif %}</h1>
 
 <form method="POST"
-      action="/feeds/{% if feed %}{{ feed.id }}/edit{% else %}create{% endif %}"
+      action="/publications/{% if publication %}{{ publication.id }}/edit{% else %}create{% endif %}"
       enctype="multipart/form-data"
       class="form-page">
 
   <label>Title
-    <input type="text" name="title" value="{{ feed.title if feed else '' }}"
+    <input type="text" name="title" value="{{ publication.title if publication else '' }}"
            required maxlength="128" placeholder="My Weekend Updates" autofocus>
   </label>
 
   <label>Description <span style="font-weight:400;color:var(--text-muted);">(optional)</span>
     <input type="text" name="description"
-           value="{{ feed.description if feed and feed.description else '' }}"
+           value="{{ publication.description if publication and publication.description else '' }}"
            maxlength="500" placeholder="A short description of what you'll publish">
   </label>
 
   <label>Cover image <span style="font-weight:400;color:var(--text-muted);">(optional)</span>
-    {% if feed and feed.cover_image %}
+    {% if publication and publication.cover_image %}
     <div style="margin:0.5rem 0 0.75rem;">
-      <img src="/feeds/{{ feed.id }}/image" alt="Current cover"
+      <img src="/publications/{{ publication.id }}/image" alt="Current cover"
            style="max-width:220px;border-radius:var(--radius);display:block;">
       <span style="font-size:0.8rem;color:var(--text-muted);">Upload a new image to replace it.</span>
     </div>
@@ -32,8 +32,8 @@
   </label>
 
   <div class="btn-row">
-    <button type="submit" class="btn">{% if feed %}Save changes{% else %}Create feed{% endif %}</button>
-    <a href="{% if feed %}/feeds/{{ feed.id }}{% else %}/feeds{% endif %}"
+    <button type="submit" class="btn">{% if publication %}Save changes{% else %}Create publication{% endif %}</button>
+    <a href="{% if publication %}/publications/{{ publication.id }}{% else %}/publications{% endif %}"
        class="btn btn-secondary">Cancel</a>
   </div>
 </form>

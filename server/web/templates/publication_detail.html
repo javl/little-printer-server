@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}{{ feed.title }} — Little Printer{% endblock %}
+{% block title %}{{ publication.title }} — Little Printer{% endblock %}
 {% block content %}
 
 <div style="display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:0.5rem;">
   <div style="flex:1;min-width:200px;">
-    <h1>{{ feed.title }}</h1>
-    {% if feed.description %}
-    <p class="page-subtitle">{{ feed.description }}</p>
+    <h1>{{ publication.title }}</h1>
+    {% if publication.description %}
+    <p class="page-subtitle">{{ publication.description }}</p>
     {% else %}
     <p class="page-subtitle"> </p>
     {% endif %}
     <p style="font-size:0.85rem;color:var(--text-muted);">
-      By {{ feed.owner.display_name or feed.owner.username }}
-      · {{ feed.subscriptions|length }} subscriber{{ feed.subscriptions|length != 1 and 's' or '' }}
+      By {{ publication.owner.display_name or publication.owner.username }}
+      · {{ publication.subscriptions|length }} subscriber{{ publication.subscriptions|length != 1 and 's' or '' }}
     </p>
   </div>
-  {% if feed.cover_image %}
-  <img src="/feeds/{{ feed.id }}/image" alt="{{ feed.title }}"
+  {% if publication.cover_image %}
+  <img src="/publications/{{ publication.id }}/image" alt="{{ publication.title }}"
        style="width:180px;height:120px;object-fit:cover;border-radius:var(--radius);flex-shrink:0;">
   {% endif %}
 </div>
@@ -24,21 +24,21 @@
 {% if is_owner %}
 
 <div class="btn-row">
-  <a href="/feeds/{{ feed.id }}/edit" class="btn btn-secondary">Edit feed details</a>
-  <form method="POST" action="/feeds/{{ feed.id }}/delete"
-        onsubmit="return confirm('Delete this feed and all its subscriptions? This cannot be undone.')">
-    <button type="submit" class="btn btn-danger">Delete feed</button>
+  <a href="/publications/{{ publication.id }}/edit" class="btn btn-secondary">Edit publication details</a>
+  <form method="POST" action="/publications/{{ publication.id }}/delete"
+        onsubmit="return confirm('Delete this publication and all its subscriptions? This cannot be undone.')">
+    <button type="submit" class="btn btn-danger">Delete publication</button>
   </form>
 </div>
 
 <h2>Publish to subscribers</h2>
-{% if feed.subscriptions %}
-<p class="note">{{ feed.subscriptions|length }} printer{{ feed.subscriptions|length != 1 and 's' or '' }} will receive this print.</p>
-<form method="POST" action="/feeds/{{ feed.id }}/publish" enctype="multipart/form-data">
+{% if publication.subscriptions %}
+<p class="note">{{ publication.subscriptions|length }} printer{{ publication.subscriptions|length != 1 and 's' or '' }} will receive this print.</p>
+<form method="POST" action="/publications/{{ publication.id }}/publish" enctype="multipart/form-data">
   <div class="drop-zone">
     <p class="drop-zone-prompt">Drop image here or</p>
-    <label class="drop-zone-label" for="feed-publish-file">Choose file</label>
-    <input type="file" id="feed-publish-file" name="file" accept="image/*" required>
+    <label class="drop-zone-label" for="publication-publish-file">Choose file</label>
+    <input type="file" id="publication-publish-file" name="file" accept="image/*" required>
     <p class="drop-zone-hint">384 px wide · black &amp; white</p>
   </div>
   <div class="btn-row">
@@ -49,22 +49,22 @@
 <p class="note">No subscribers yet — share this page so others can subscribe their printers.</p>
 {% endif %}
 
-<h2>Subscribers: {{ feed.subscriptions|length }}</h2>
-<p class="note">{{ online|length }} online, {{ feed.subscriptions|length - online|length }} offline</p>
-{% if feed.subscriptions %}
+<h2>Subscribers: {{ publication.subscriptions|length }}</h2>
+<p class="note">{{ online|length }} online, {{ publication.subscriptions|length - online|length }} offline</p>
+{% if publication.subscriptions %}
 <table class="message-table">
   <thead>
     <tr><th>Printer</th><th>Subscribed by</th><th>Since</th><th>Status</th><th></th></tr>
   </thead>
   <tbody>
-  {% for sub in feed.subscriptions %}
+  {% for sub in publication.subscriptions %}
   <tr>
     <td>{{ sub.printer.name or sub.printer.device_address }}</td>
     <td>{{ sub.subscriber.display_name or sub.subscriber.username }}</td>
     <td>{{ sub.created.strftime("%Y-%m-%d") }}</td>
     <td><span class="status {% if sub.printer.device_address in online %}online{% else %}offline{% endif %}">{% if sub.printer.device_address in online %}Online{% else %}Offline{% endif %}</span></td>
     <td>
-      <form method="POST" action="/feeds/{{ feed.id }}/unsubscribe/{{ sub.id }}" class="inline-form">
+      <form method="POST" action="/publications/{{ publication.id }}/unsubscribe/{{ sub.id }}" class="inline-form">
         <button type="submit" class="btn btn-small btn-danger">Remove</button>
       </form>
     </td>
@@ -74,7 +74,7 @@
 </table>
 {% endif %}
 
-{% else %}{# non-owner view #}
+{% endif %}{# end owner view #}
 
 {% if user %}
   {% if user_subscriptions %}
@@ -84,7 +84,7 @@
     <li class="printer-row">
       <span class="printer-name">{{ sub.printer.name or sub.printer.device_address }}</span>
       <div class="printer-actions">
-        <form method="POST" action="/feeds/{{ feed.id }}/unsubscribe/{{ sub.id }}" class="inline-form">
+        <form method="POST" action="/publications/{{ publication.id }}/unsubscribe/{{ sub.id }}" class="inline-form">
           <button type="submit" class="btn btn-small btn-danger">Unsubscribe</button>
         </form>
       </div>
@@ -95,7 +95,7 @@
 
   {% if user_printers %}
   <h2>Subscribe a printer</h2>
-  <form method="POST" action="/feeds/{{ feed.id }}/subscribe" class="add-form-row">
+  <form method="POST" action="/publications/{{ publication.id }}/subscribe" class="add-form-row">
     <select name="printer_id" style="padding:0.3rem 0.6rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:0.9rem;">
       {% for printer in user_printers %}
       <option value="{{ printer.id }}">{{ printer.name or printer.device_address }}</option>
@@ -106,12 +106,12 @@
   {% elif not user_subscriptions %}
   <p class="note">You don't own any printers. <a href="/claim">Claim a printer</a> to subscribe.</p>
   {% else %}
-  <p class="note">All your printers are already subscribed to this feed.</p>
+  <p class="note">All your printers are already subscribed to this publication.</p>
   {% endif %}
 
 {% else %}
-<p><a href="/login">Sign in</a> to subscribe a printer to this feed.</p>
+<p><a href="/login">Sign in</a> to subscribe a printer to this publication.</p>
 {% endif %}
 
-{% endif %}
+{# {% endif %} #}
 {% endblock %}

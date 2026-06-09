@@ -129,14 +129,14 @@
   <small>Cut receipt after print if supported by printer (not supported by Little Printer)</small>
 </form>
 
-<h2>Feed subscriptions</h2>
-{% if printer.feed_subscriptions %}
+<h2>Publication subscriptions</h2>
+{% if printer.publication_subscriptions %}
 <ul class="printer-list">
-  {% for sub in printer.feed_subscriptions %}
+  {% for sub in printer.publication_subscriptions %}
   <li class="printer-row">
-    <a href="/feeds/{{ sub.feed.id }}" class="printer-name">{{ sub.feed.title }}</a>
+    <a href="/publications/{{ sub.publication.id }}" class="printer-name">{{ sub.publication.title }}</a>
     <div class="printer-actions">
-      <form method="POST" action="/feeds/subscription/{{ sub.id }}/cancel" class="inline-form">
+      <form method="POST" action="/publications/subscription/{{ sub.id }}/cancel" class="inline-form">
         <button type="submit" class="btn btn-small btn-danger">Unsubscribe</button>
       </form>
     </div>
@@ -144,11 +144,11 @@
   {% endfor %}
 </ul>
 {% else %}
-<p class="note">No feed subscriptions. <a href="/feeds">Browse feeds</a> to subscribe this printer.</p>
+<p class="note">No publication subscriptions. <a href="/publications">Browse publications</a> to subscribe this printer.</p>
 {% endif %}
 
 <div class="danger-zone" style="margin-top:2rem;">
-  <h2>Remove printer</h2>
+  <h2 class="mt-0">Remove printer</h2>
   <p>Removes this printer from your account and deletes all associated data.</p>
   <form method="POST" action="/printer/{{ printer.id }}/remove">
     <button type="submit" class="btn btn-danger" onclick="return confirm('Remove this printer? This cannot be undone.')">Remove printer</button>

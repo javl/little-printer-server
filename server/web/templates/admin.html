@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}All printers — Little Printer{% endblock %}
+{% block title %}Admin — Little Printer{% endblock %}
 {% block content %}
-<h1>[admin] All printers</h1>
-<p class="page-subtitle">Every printer row currently stored in the database.</p>
+<h1>[admin]</h1>
+<p class="page-subtitle">Every printer and bridge currently stored in the database.</p>
 
 <h2>Stats</h2>
 <table class="message-table stats-table">
@@ -17,11 +17,20 @@
     </tr>
     <tr>
       <th>Online printers</th>
-      <td>{{ online | length }}</td>
+      <td>{{ printers_online | length }}</td>
+    </tr>
+    <tr>
+      <th>Total bridges</th>
+      <td>{{ bridges | length }}</td>
+    </tr>
+    <tr>
+      <th>Online bridges</th>
+      <td>{{ bridges_online | length }}</td>
     </tr>
   </tbody>
 </table>
 
+<h2>Printers</h2>
 {% if printers %}
 <table class="message-table printer-db-table">
   <thead>
@@ -40,7 +49,7 @@
   </thead>
   <tbody>
   {% for printer in printers %}
-    {% set is_online = printer.device_address in online %}
+    {% set is_online = printer.device_address in printers_online %}
     {% set user_ids = printer.users | map(attribute='id') | list %}
     <tr>
       <td>{{ printer.id }}</td>
@@ -69,7 +78,7 @@
       <td>{{ printer.last_print_at.strftime("%Y-%m-%d %H:%M") if printer.last_print_at else "-" }}</td>
       <td>{{ printer.created.strftime("%Y-%m-%d %H:%M") }}</td>
       <td>
-        <form method="post" action="/printers/all/{{ printer.id }}/delete"
+        <form method="post" action="/admin/printers/{{ printer.id }}/delete"
               onsubmit="return confirm('Fully delete printer {{ printer.device_address }} and all its messages, keys, and claim codes? This cannot be undone.')">
           <button type="submit" class="btn btn-danger btn-small">Delete</button>
         </form>
@@ -80,5 +89,43 @@
 </table>
 {% else %}
 <p>No printers found in the database.</p>
+{% endif %}
+
+<h2>Bridges</h2>
+{% if bridges %}
+<table class="message-table bridge-db-table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Bridge address</th>
+      <th>Status</th>
+      <th>Created</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for bridge in bridges %}
+    {% set is_online = bridge.bridge_address in bridges_online %}
+    <tr>
+      <td>{{ bridge.id }}</td>
+      <td><code>{{ bridge.bridge_address }}</code></td>
+      <td>
+        <span class="status {{ 'online' if is_online else 'offline' }}">
+          {{ 'Online' if is_online else 'Offline' }}
+        </span>
+      </td>
+      <td>{{ bridge.created.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td>
+        <form method="post" action="/admin/bridges/{{ bridge.id }}/delete"
+              onsubmit="return confirm('Delete bridge {{ bridge.bridge_address }}? This cannot be undone.')">
+          <button type="submit" class="btn btn-danger btn-small">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No bridges found in the database.</p>
 {% endif %}
 {% endblock %}

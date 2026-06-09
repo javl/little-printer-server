@@ -15,7 +15,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 from server.db import Base
-from server.models import user, hardware, messages, feeds  # noqa: ensure models are registered
+from server.models import user, hardware, messages, publications  # noqa: ensure models are registered
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

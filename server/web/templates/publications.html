@@ -1,10 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Publications{% endblock %}
+{% block title %}Publications — Little Printer{% endblock %}
 {% block content %}
 <h1>Publications</h1>
+<p class="page-subtitle">Subscribe your printer to automatically receive publications, or create your own publication to share with others.</p>
 
-<section>
-Placeholder for things to come
-</section>
+{% if user %}
+<div class="btn-row">
+  <a href="/publications/create" class="btn">Create publication</a>
+</div>
+{% endif %}
 
+{% if publications %}
+<div class="printer-cards" style="margin-top:1.5rem;">
+  {% for publication in publications %}
+  <div class="printer-card" style="padding:0;overflow:hidden;">
+    {% if publication.cover_image %}
+    <img src="/publications/{{ publication.id }}/image" alt="{{ publication.title }}" style="width:100%;height:150px;object-fit:cover;display:block;">
+    {% endif %}
+    <div style="padding:1.1rem 1.25rem 1.25rem;">
+      <div class="printer-card-header">
+        <span class="printer-card-name">{{ publication.title }}</span>
+      </div>
+      {% if publication.description %}
+      <p style="font-size:0.88rem;color:var(--text-secondary);margin:0.25rem 0 0.75rem;">{{ publication.description }}</p>
+      {% endif %}
+      <p class="printer-card-footer" style="margin-bottom:0.75rem;">
+        By {{ publication.owner.display_name or publication.owner.username }}
+        · {{ publication.subscriptions|length }} subscriber{{ publication.subscriptions|length != 1 and 's' or '' }}
+      </p>
+      <a href="/publications/{{ publication.id }}" class="btn btn-small btn-secondary">View</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p style="color:var(--text-secondary);margin-top:1.5rem;">
+  No publications yet.{% if user %} <a href="/publications/create">Create the first one.</a>{% endif %}
+</p>
+{% endif %}
 {% endblock %}

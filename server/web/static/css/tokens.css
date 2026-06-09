@@ -36,6 +36,14 @@
   --lp-shadow-card: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.04);
   --lp-shadow-row:  0 1px 2px rgba(0,0,0,.08);
 
+  /* ── Spacing scale (Bootstrap-style 0-5) ─────────────── */
+  --lp-sp-0: 0;
+  --lp-sp-1: 0.25rem;  /* 4px  */
+  --lp-sp-2: 0.5rem;   /* 8px  */
+  --lp-sp-3: 1rem;     /* 16px */
+  --lp-sp-4: 1.5rem;   /* 24px */
+  --lp-sp-5: 3rem;     /* 48px */
+
   /* ── Layout ──────────────────────────────────────────── */
   --lp-header-h:   58px;
   --lp-sidebar-w:  232px;
