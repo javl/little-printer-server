@@ -31,6 +31,24 @@
   </form>
 </div>
 
+<h2>Publication print key</h2>
+<p class="note">Print to every subscribed printer at once via the API. Pass this as <code>publication_keys</code> to <code>POST /api/v1/print</code>. See the <a href="/api-info">API docs</a>.</p>
+<div class="key-container">
+  <code>{{ publication.key }}</code>
+  <button
+    type="button"
+    class="btn btn-small btn-secondary"
+    onclick="navigator.clipboard.writeText('{{ publication.key }}'); this.textContent='&#x2713; Copied'; setTimeout(() => this.textContent='Copy', 2000);"
+  >
+    Copy
+  </button>
+</div>
+<form method="POST" action="/publications/{{ publication.id }}/regenerate-key" class="inline-form"
+      onsubmit="return confirm('Regenerate the publication print key? The old key stops working. Subscriptions are not affected.')"
+      style="margin-top:0.5rem;">
+  <button type="submit" class="btn btn-small btn-secondary">Regenerate key</button>
+</form>
+
 <h2>Publish to subscribers</h2>
 {% if publication.subscriptions %}
 <p class="note">{{ publication.subscriptions|length }} printer{{ publication.subscriptions|length != 1 and 's' or '' }} will receive this print.</p>

@@ -96,21 +96,15 @@ Returns `{"status": "sent"}` or `{"status": "failed-offline"}` (HTTP 504).
 
 ## External API
 
-### Print via user API key
+### `POST /api/v1/print`
 
-Requires authentication via `?api_key=<key>` (find your key on the overview page).
+No user login required — authenticate with the keys themselves. Target one or more
+printers with **print keys** (created per-printer from the printer detail page) and/or
+fan out to a publication's subscribers with a **publication key** (shown on the
+publication detail page). Provide `image` *or* `design_json`, not both.
 
-```bash
-# Print a base64-encoded PNG
-curl -X POST "http://localhost:8000/api/v1/printer/<id>/print?api_key=<key>" \
-  -H "Content-Type: application/json" \
-  -d '{"image_b64": "<base64 PNG>", "sender_name": "my script"}'
-```
-
-### Print via print keys
-
-No user login required — authenticate with one or more print key secrets. Print keys
-are created per-printer from the printer detail page.
+Content is rendered **once per target printer**, so `design_json` variables like
+`{printername}` resolve to each printer's own name.
 
 ```bash
 # Print an image file to one or more printers
@@ -120,33 +114,42 @@ curl -X POST http://localhost:8000/api/v1/print \
   -F "username=my-script" \
   -F "image=@image.png"
 
-# Print a design-tool JSON block array
+# Print a design-tool JSON block array to printers and a publication's subscribers
 curl -X POST http://localhost:8000/api/v1/print \
-  -F "print_keys=<secret>" \
+  -F "print_keys=<printer-key>" \
+  -F "publication_keys=<publication-key>" \
   -F "username=my-script" \
-  -F 'design_json=[{"type":"text","text":"Hello","fontFamily":"sans-serif","fontSize":32,"bold":false,"align":"left","layout":"word"}]'
+  -F 'design_json=[{"type":"text","text":"Hi {username} on {printername}","fontSize":32,"align":"center"}]'
 ```
 
 **Form fields:**
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `print_keys` | yes (repeat for multiple) | PrintKey secret(s) |
-| `username` | yes | Stored as sender name on the print job |
+| `print_keys` | at least one key | PrintKey secret(s); repeat for multiple printers |
+| `publication_keys` | (across both) | Publication key(s); each expands to all subscribers |
+| `username` | optional | Sender name; also fills the `{username}` variable |
 | `image` | one of | PNG/JPEG file to print |
 | `design_json` | one of | JSON array of design-tool blocks |
+
+`design_json` blocks: `text` (`text`, `fontFamily`, `fontSize`, `bold`, `align`,
+`layout`), `image` (`imageSrc` data URL), `border` (`thickness`, `stroke`). Text
+variables: `{username}`, `{user}`, `{printername}`, `{time}`. Full reference at
+`/api-info` in the running app.
 
 **Response:**
 ```json
 {
   "results": [
-    {"print_key": "abc123", "printer": "AABBCC112233", "status": "sent", "print_id": 42}
+    {"print_key": "abc123", "printer": "AABBCC112233", "status": "sent", "print_id": 42},
+    {"publication_key": "def456", "printer": "DDEEFF445566", "status": "sent", "print_id": 43}
   ]
 }
 ```
 
 `status` is `"sent"` or `"failed"` (offline printer). Multiple keys pointing to the
-same printer are deduplicated — the printer receives one print job.
+same printer are deduplicated — the printer receives one print job (rendered with the
+first matching target's name).
 
 **Font note:** Design JSON rendering uses Liberation fonts if available
 (`apt-get install fonts-liberation`). Falls back to a bitmap font if not installed.

@@ -9,12 +9,13 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Request, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from server.db import get_db
 from server.coding import design_renderer, image_encoding, encoders
 from server.models.hardware import Printer, PrintKey
 from server.models.messages import Message
+from server.models.publications import Publication, PublicationSubscription
 from server.models.user import User
 from server.protocol import registry
 from server.web.deps import get_api_key_user, get_current_user
@@ -83,39 +84,61 @@ async def api_print(
 @router.post("/print")
 async def api_print_by_keys(
     request: Request,
-    print_keys: Annotated[list[str], Form()],
+    print_keys: Annotated[list[str], Form()] = [],
+    publication_keys: Annotated[list[str], Form()] = [],
     username: Annotated[str, Form()] = "",
     image: Annotated[Optional[UploadFile], File()] = None,
     design_json: Annotated[Optional[str], Form()] = None,
     db: Session = Depends(get_db),
 ):
-    """Print via one or more print keys.
+    """Print via one or more print keys and/or publication keys.
 
     Provide either an image file or a design_json block array (not both).
-    Authentication is via print keys — no user login required.
+    Authentication is via the keys themselves — no user login required. A
+    publication key fans out to every printer subscribed to that publication.
+
+    The content is rendered once per target printer, so design_json variables
+    like {printername} resolve to each printer's own name.
     """
     if image is None and not design_json:
         raise HTTPException(400, "Provide either 'image' or 'design_json'")
     if image is not None and design_json:
         raise HTTPException(400, "Provide either 'image' or 'design_json', not both")
+    if not print_keys and not publication_keys:
+        raise HTTPException(400, "Provide at least one 'print_keys' or 'publication_keys'")
 
     # Validate all keys before rendering (fail fast)
-    validated: list[tuple[str, PrintKey]] = []
+    validated_keys: list[tuple[str, PrintKey]] = []
     for secret in print_keys:
         key = db.query(PrintKey).filter_by(secret=secret).first()
         if key is None:
             raise HTTPException(404, f"Print key not found: {secret}")
         if not key.is_active:
             raise HTTPException(403, f"Print key disabled: {secret}")
-        validated.append((secret, key))
+        validated_keys.append((secret, key))
 
-    # Render content once
+    validated_pubs: list[tuple[str, Publication]] = []
+    for pubkey in publication_keys:
+        publication = (
+            db.query(Publication)
+            .options(joinedload(Publication.subscriptions).joinedload(PublicationSubscription.printer))
+            .filter_by(key=pubkey)
+            .first()
+        )
+        if publication is None:
+            raise HTTPException(404, f"Publication key not found: {pubkey}")
+        validated_pubs.append((pubkey, publication))
+
+    # Prepare payload. Image content is rendered once (no variables); design_json
+    # is rendered per target so {printername} differs.
+    blocks = None
+    shared_image = None
     if image is not None:
         if not image.content_type or not image.content_type.startswith("image/"):
             raise HTTPException(400, "Image file required")
         img_data = await image.read()
         try:
-            pixels_image = image_encoding.png_pipeline(img_data)
+            shared_image = image_encoding.png_pipeline(img_data)
         except Exception as exc:
             raise HTTPException(400, f"Invalid image: {exc}")
     else:
@@ -125,33 +148,46 @@ async def api_print_by_keys(
                 raise ValueError("Expected a JSON array")
         except Exception as exc:
             raise HTTPException(400, f"Invalid design_json: {exc}")
-        try:
-            rgba = design_renderer.render_blocks(blocks, username=username)
-            pixels_image = image_encoding.png_pipeline(rgba)
-        except Exception as exc:
-            raise HTTPException(400, f"Render failed: {exc}")
 
-    buf = io.BytesIO()
-    pixels_image.save(buf, format="PNG")
-    pixels_png = buf.getvalue()
-
-    # Deduplicate printers; map printer_id → result for reporting per key
-    printer_results: dict[int, dict] = {}
+    # Build ordered, deduplicated targets as (printer, printername); first label wins.
+    targets: list[tuple[Printer, str]] = []
     seen_printer_ids: set[int] = set()
-    for secret, key in validated:
-        pid = key.printer_id
-        if pid in seen_printer_ids:
-            continue
-        seen_printer_ids.add(pid)
 
-        printer = key.printer
+    def add_target(printer: Printer, printername: str) -> None:
+        if printer.id in seen_printer_ids:
+            return
+        seen_printer_ids.add(printer.id)
+        targets.append((printer, printername))
+
+    for _secret, key in validated_keys:
+        add_target(key.printer, key.printer.name or key.printer.device_address)
+    for _pubkey, publication in validated_pubs:
+        for sub in publication.subscriptions:
+            add_target(sub.printer, publication.title)
+
+    # Render + send per target; record result keyed by printer_id for reporting.
+    printer_results: dict[int, dict] = {}
+    for printer, printername in targets:
+        if shared_image is not None:
+            pixels_image = shared_image
+        else:
+            # {user} resolves to the target printer's owner display name.
+            display_name = printer.users[0].display_name if printer.users else ""
+            try:
+                rgba = design_renderer.render_blocks(blocks, username=username, display_name=display_name, printername=printername)
+                pixels_image = image_encoding.png_pipeline(rgba)
+            except Exception as exc:
+                raise HTTPException(400, f"Render failed: {exc}")
+
         send_image = pixels_image.rotate(180) if printer.rotate_180 else pixels_image
         print_id = Message.get_next_print_id(db)
         cmd = encoders.encode_print(print_id, printer.device_address, send_image, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
         sent = await registry.send_to_device(printer.device_address, cmd)
 
+        buf = io.BytesIO()
+        pixels_image.save(buf, format="PNG")
         msg = Message(
-            pixels=pixels_png,
+            pixels=buf.getvalue(),
             print_id=print_id,
             sender_name=username,
             target_printer_id=printer.id,
@@ -163,7 +199,7 @@ async def api_print_by_keys(
         keep = max((u.print_history_amount for u in printer.users), default=10)
         Message.prune_history(db, printer.id, keep)
 
-        printer_results[pid] = {
+        printer_results[printer.id] = {
             "printer": printer.device_address,
             "status": "sent" if sent else "failed",
             "print_id": print_id,
@@ -171,6 +207,9 @@ async def api_print_by_keys(
 
     results = [
         {"print_key": secret, **printer_results[key.printer_id]}
-        for secret, key in validated
+        for secret, key in validated_keys
     ]
+    for pubkey, publication in validated_pubs:
+        for sub in publication.subscriptions:
+            results.append({"publication_key": pubkey, **printer_results[sub.printer_id]})
     return JSONResponse({"results": results})

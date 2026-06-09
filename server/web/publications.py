@@ -71,6 +71,7 @@ async def publication_create_submit(
         title=title,
         description=description.strip() or None,
         cover_image=cover_bytes,
+        key=Publication.generate_key(),
     )
     db.add(publication)
     db.commit()
@@ -177,6 +178,19 @@ async def publication_edit_submit(
 
     db.commit()
     flash(request, "Publication updated.")
+    return RedirectResponse(f"/publications/{publication_id}", status_code=303)
+
+
+@router.post("/publications/{publication_id}/regenerate-key")
+async def publication_regenerate_key(publication_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    publication = db.query(Publication).filter_by(id=publication_id, owner_id=user.id).first()
+    if publication is None:
+        raise HTTPException(404)
+    # Replaces the key without touching subscriptions; old key stops working.
+    publication.key = Publication.generate_key()
+    db.commit()
+    flash(request, "Publication print key regenerated. The old key no longer works.")
     return RedirectResponse(f"/publications/{publication_id}", status_code=303)
 
 

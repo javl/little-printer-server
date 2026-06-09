@@ -14,12 +14,13 @@ from sqlalchemy.pool import StaticPool
 from server.db import Base, get_db
 from server.main import create_app
 from server.models.hardware import Printer, PrintKey
+from server.models.publications import Publication, PublicationSubscription
 from server.models.user import User
 
 
 @pytest.fixture()
 def db_session():
-    from server.models import user, hardware, messages  # noqa: register models
+    from server.models import user, hardware, messages, publications  # noqa: register models
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -68,6 +69,37 @@ def inactive_key(db_session, printer):
     db_session.commit()
     db_session.refresh(key)
     return key
+
+
+@pytest.fixture()
+def publication(db_session, printer):
+    """A publication with two subscribed printers (one shared with `printer`)."""
+    owner = User(username="owner", display_name="Owner")
+    db_session.add(owner)
+    db_session.commit()
+
+    printer.name = "Alpha"
+    p2 = Printer(device_address="DDEEFF445566", hardware_xor=0, name="Beta")
+    db_session.add(p2)
+    db_session.commit()
+
+    pub = Publication(owner_id=owner.id, title="Daily News", key=Publication.generate_key())
+    db_session.add(pub)
+    db_session.commit()
+
+    db_session.add(PublicationSubscription(publication_id=pub.id, printer_id=printer.id, subscriber_id=owner.id))
+    db_session.add(PublicationSubscription(publication_id=pub.id, printer_id=p2.id, subscriber_id=owner.id))
+    db_session.commit()
+    db_session.refresh(pub)
+    return pub
+
+
+def _post_pub_json(client, pub_keys: list[str], blocks: list, print_keys: Optional[list[str]] = None, username: str = "tester"):
+    files = [("design_json", (None, json.dumps(blocks)))]
+    files += [("publication_keys", (None, k)) for k in pub_keys]
+    files += [("print_keys", (None, k)) for k in (print_keys or [])]
+    files.append(("username", (None, username)))
+    return client.post("/api/v1/print", files=files)
 
 
 def _png_bytes() -> bytes:
@@ -211,3 +243,58 @@ class TestApiPrintByKeys:
             ],
         )
         assert resp.status_code == 400
+
+    def test_no_keys_returns_400(self, client):
+        resp = client.post(
+            "/api/v1/print",
+            files=[("design_json", (None, json.dumps([]))), ("username", (None, "u"))],
+        )
+        assert resp.status_code == 400
+
+    def test_publication_key_fans_out(self, client, publication):
+        from server.models.messages import Message
+        blocks = [{"type": "text", "text": "Hi", "fontSize": 20}]
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)) as mock_send:
+            resp = _post_pub_json(client, [publication.key], blocks)
+        assert resp.status_code == 200
+        results = resp.json()["results"]
+        assert len(results) == 2  # two subscribed printers
+        assert all(r["publication_key"] == publication.key for r in results)
+        assert mock_send.call_count == 2
+
+    def test_unknown_publication_key_returns_404(self, client):
+        resp = _post_pub_json(client, ["nopublicationkey0000"], [{"type": "text", "text": "x"}])
+        assert resp.status_code == 404
+
+    def test_print_and_pub_combined_dedup(self, client, publication, active_key):
+        # active_key targets `printer`, which is also subscribed to `publication`.
+        blocks = [{"type": "text", "text": "Hi", "fontSize": 20}]
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)) as mock_send:
+            resp = _post_pub_json(client, [publication.key], blocks, print_keys=[active_key.secret])
+        assert resp.status_code == 200
+        # Two printers total (shared one deduped) -> two sends.
+        assert mock_send.call_count == 2
+        results = resp.json()["results"]
+        # One entry per print key + one per publication subscription.
+        assert len(results) == 3
+        assert sum("print_key" in r for r in results) == 1
+        assert sum("publication_key" in r for r in results) == 2
+
+    def test_renders_per_target_with_printername(self, client, publication, active_key):
+        # `printer` (named "Alpha", reached via print key) + pub subscriber "Beta".
+        from PIL import Image as _Image
+        captured = []
+
+        def fake_render(blocks, **kwargs):
+            captured.append(kwargs.get("printername"))
+            return _Image.new("RGBA", (384, 10), (255, 255, 255, 255))
+
+        blocks = [{"type": "text", "text": "On {printername}", "fontSize": 20}]
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)), \
+             patch("server.web.api.design_renderer.render_blocks", side_effect=fake_render):
+            resp = _post_pub_json(client, [publication.key], blocks, print_keys=[active_key.secret])
+        assert resp.status_code == 200
+        # Two unique printers, rendered once each. Shared printer takes the print key's
+        # name ("Alpha"); the other takes the publication title.
+        assert len(captured) == 2
+        assert set(captured) == {"Alpha", "Daily News"}

@@ -1,10 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Publications{% endblock %}
+{% block title %}API · Little Printer{% endblock %}
 {% block content %}
-<h1>Api Info</h1>
+<h1>Print API</h1>
+<p class="page-subtitle">Print to one or more printers with a single HTTP request.</p>
 
 <section>
-Placeholder for things to come
+  <h2>POST <code>/api/v1/print</code></h2>
+  <p>Send a print to any combination of printers and publications. Authentication is
+     by the keys themselves: a <strong>print key</strong> targets one printer, a
+     <strong>publication key</strong> fans out to every printer subscribed to that
+     publication.</p>
+  <p>Content is rendered <strong>once per target printer</strong>, so
+     <code>design_json</code> variables such as <code>{printername}</code> resolve to
+     each printer's own name.</p>
+
+  <h3>Form fields (<code>multipart/form-data</code>)</h3>
+  <table class="message-table">
+    <thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>print_keys</code></td><td>at least one key</td><td>Repeatable. Each is a printer print-key secret.</td></tr>
+      <tr><td><code>publication_keys</code></td><td>(across both)</td><td>Repeatable. Each is a publication print-key secret; expands to all its subscribers.</td></tr>
+      <tr><td><code>design_json</code></td><td>one of</td><td>JSON array of blocks (see below). Rendered per target.</td></tr>
+      <tr><td><code>image</code></td><td>design_json or image</td><td>Image file (PNG/JPG). Resized to 384&nbsp;px wide, 1-bit dithered. Not both.</td></tr>
+      <tr><td><code>username</code></td><td>optional</td><td>Sender name, also fills the <code>{username}</code> variable.</td></tr>
+    </tbody>
+  </table>
+
+  <h3><code>design_json</code> block reference</h3>
+  <p>An ordered array of block objects. Supported types:</p>
+  <ul>
+    <li><strong>text</strong> — <code>text</code> (string),
+      <code>fontFamily</code> (<code>sans-serif</code> | <code>serif</code> | <code>monospace</code>),
+      <code>fontSize</code> (int), <code>bold</code> (bool),
+      <code>align</code> (<code>left</code> | <code>center</code> | <code>right</code>),
+      <code>layout</code> (<code>word</code> | <code>char</code> | <code>single</code> | <code>fill</code> | <code>fill-word</code>).</li>
+    <li><strong>image</strong> — <code>imageSrc</code> (a <code>data:image/png;base64,…</code> URL). Scaled to 384&nbsp;px wide.</li>
+    <li><strong>border</strong> — <code>thickness</code> (px), <code>stroke</code> (<code>solid</code> | <code>dashed</code> | <code>dots</code>).</li>
+  </ul>
+
+  <h3>Variables (text blocks)</h3>
+  <p>
+    <ul>
+    <li><code>{username}</code> - the printer's owner's name</li>
+    <li><code>{user}</code> - target owner's display name</li>
+    <li><code>{printername}</code> - the target printer's name, or publication title</li>
+    <li><code>{time}</code> - server time HH:MM</li>
+    </ul>
+  </p>
+
+  <h3>Response</h3>
+  <p>JSON <code>{"results": [...]}</code>. One entry per print key
+     (<code>print_key</code>, <code>printer</code>, <code>status</code>, <code>print_id</code>) plus
+     one per publication target (<code>publication_key</code>, …). <code>status</code> is
+     <code>sent</code> or <code>failed</code> (printer offline).</p>
+
+  <h3>Example</h3>
+  <pre><code>curl -X POST {{ request.base_url }}api/v1/print \
+  -F 'print_keys=&lt;printer-key&gt;' \
+  -F 'publication_keys=&lt;publication-key&gt;' \
+  -F 'username=Jasper' \
+  -F 'design_json=[{"type":"text","text":"Hi {username} on {printername} at {time}","fontSize":24,"align":"center"}]'</code></pre>
 </section>
 
 {% endblock %}

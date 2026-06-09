@@ -1,4 +1,5 @@
 import datetime
+import secrets
 from typing import Optional
 
 from sqlalchemy import (
@@ -18,9 +19,16 @@ class Publication(Base):
     title: Mapped[str] = mapped_column(String(128), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     cover_image: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True)
+    # Shared print key: print to every subscribed printer via the API. Regenerating
+    # replaces this without affecting subscriptions.
+    key: Mapped[Optional[str]] = mapped_column(String, unique=True, nullable=True)
 
     owner = relationship("User", back_populates="owned_publications")
     subscriptions = relationship("PublicationSubscription", back_populates="publication", cascade="all, delete-orphan")
+
+    @staticmethod
+    def generate_key() -> str:
+        return secrets.token_hex(16)  # 32 hex chars, 128 bits
 
 
 class PublicationSubscription(Base):
