@@ -15,9 +15,8 @@
     <li>Connect your ESP bridge to your computer via USB.</li>
     <li>Click the <strong>Install</strong> button below.</li>
     <li>Select the correct serial port from the dialog and confirm.</li>
-    <li>Wait for the flash to complete — this takes about a minute.</li>
-    <li>The ESP will now start a hotspot called 'littleprinter-setup'. Connect to this hotspot (phone works best) and enter your WiFi details on the page that appears.</li>
-    <li>Press 'save', the bridge will restart and connect to this server.</li>
+    <li>Wait for the flash to complete, this takes about a minute.</li>
+    <li>With the bridge still connected via USB, click <strong>Configure Wi-Fi</strong> below and enter your network in the dialog. The bridge will restart and connect to this server.</li>
   </ol>
   <p>Easiest way to test if everything worked is by putting your printer into pairing and see if it will connect:
   <ol>
@@ -40,6 +39,19 @@
 </p>
 
 <section>
+  <h2>Set Wi-Fi</h2>
+  <p>After flashing, keep the bridge connected via USB and set its Wi-Fi here.</p>
+  <p class="button-row">
+    <improv-wifi-serial-launch-button>
+      <span class="unsupported-message" slot="unsupported">
+        Your current browser does not support Web Serial. Please use Chrome or Edge.
+      </span>
+      <span slot="activate">Configure Wi-Fi</span>
+    </improv-wifi-serial-launch-button>
+  </p>
+</section>
+
+<section>
   <h2>Troubleshooting</h2>
   <ul>
     <li>If no serial port appears, install the <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank">CP210x USB driver</a> and try again.</li>
@@ -49,4 +61,5 @@
 </section>
 
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<script type="module" src="https://unpkg.com/improv-wifi-serial-sdk@2/dist/web/launch-button.js?module"></script>
 {% endblock %}
