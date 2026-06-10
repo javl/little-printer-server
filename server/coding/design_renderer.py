@@ -41,6 +41,17 @@ _FONT_NAMES: dict[tuple[str, bool], list[str]] = {
     ("monospace", True):   ["LiberationMono-Bold.ttf", "DejaVuSansMono-Bold.ttf", "courbd.ttf"],
 }
 
+_BUNDLED_FONT_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'fonts'))
+
+_BUNDLED_FONTS: dict[tuple[str, bool], str] = {
+    ('roboto',       False): 'Roboto-Regular.woff',
+    ('roboto',       True):  'Roboto-Bold.woff',
+    ('playfair',     False): 'PlayfairDisplay-Regular.woff',
+    ('playfair',     True):  'PlayfairDisplay-Bold.woff',
+    ('jetbrains',    False): 'JetBrainsMono-Regular.woff',
+    ('jetbrains',    True):  'JetBrainsMono-Bold.woff',
+}
+
 _font_cache: dict[tuple[str, int, bool], Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]] = {}
 _warned_fallback = False
 
@@ -54,14 +65,27 @@ def _find_font_path(names: list[str]) -> Optional[str]:
     return None
 
 
-def _get_font(family: str, size: int, bold: bool = False) -> Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]:
+def _get_bundled_font_path(font_name: str, bold: bool) -> Optional[str]:
+    filename = _BUNDLED_FONTS.get((font_name, bold)) or _BUNDLED_FONTS.get((font_name, False))
+    if not filename:
+        return None
+    path = os.path.join(_BUNDLED_FONT_DIR, filename)
+    return path if os.path.exists(path) else None
+
+
+def _get_font(family: str, size: int, bold: bool = False, font_name: Optional[str] = None) -> Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]:
     global _warned_fallback
-    key = (family, size, bold)
+    key = (font_name or family, size, bold)
     if key in _font_cache:
         return _font_cache[key]
 
-    names = _FONT_NAMES.get((family, bold)) or _FONT_NAMES.get((family, False)) or []
-    path = _find_font_path(names)
+    path: Optional[str] = None
+    if font_name:
+        path = _get_bundled_font_path(font_name, bold)
+
+    if not path:
+        names = _FONT_NAMES.get((family, bold)) or _FONT_NAMES.get((family, False)) or []
+        path = _find_font_path(names)
 
     font: Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]
     if path:
@@ -129,13 +153,13 @@ def _wrap_chars(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int)
     return lines
 
 
-def _fill_font_size(draw: ImageDraw.ImageDraw, text: str, family: str, bold: bool, max_width: int) -> int:
+def _fill_font_size(draw: ImageDraw.ImageDraw, text: str, family: str, bold: bool, max_width: int, font_name: Optional[str] = None) -> int:
     if not text.strip():
         return 24
     lo, hi = 1, 800
     while lo < hi - 1:
         mid = (lo + hi) // 2
-        font = _get_font(family, mid, bold)
+        font = _get_font(family, mid, bold, font_name=font_name)
         if _text_width(draw, text, font) <= max_width:
             lo = mid
         else:
@@ -152,6 +176,7 @@ def _block_height(draw: ImageDraw.ImageDraw, block: dict) -> int:
         if not text.strip():
             return 0
         family = block.get('fontFamily', 'sans-serif')
+        font_name = block.get('fontName')
         size = max(1, int(block.get('fontSize', 24)))
         bold = bool(block.get('bold', False))
         layout = block.get('layout', 'word')
@@ -160,21 +185,21 @@ def _block_height(draw: ImageDraw.ImageDraw, block: dict) -> int:
         if layout == 'single':
             return math.ceil(line_h + PAD * 2)
         if layout == 'char':
-            font = _get_font(family, size, bold)
+            font = _get_font(family, size, bold, font_name=font_name)
             lines = _wrap_chars(draw, text, font, max_w)
             return math.ceil(len(lines) * line_h + PAD * 2)
         if layout == 'fill':
-            fs = _fill_font_size(draw, text, family, bold, max_w)
+            fs = _fill_font_size(draw, text, family, bold, max_w, font_name=font_name)
             return fs + PAD * 2
         if layout == 'fill-word':
             words = text.strip().split()
             total = PAD * 2 - FILL_GAP
             for word in words:
-                fs = _fill_font_size(draw, word, family, bold, max_w)
+                fs = _fill_font_size(draw, word, family, bold, max_w, font_name=font_name)
                 total += fs + FILL_GAP
             return total
         # default: 'word'
-        font = _get_font(family, size, bold)
+        font = _get_font(family, size, bold, font_name=font_name)
         lines = _wrap_words(draw, text, font, max_w)
         return math.ceil(len(lines) * line_h + PAD * 2)
 
@@ -263,13 +288,14 @@ def render_blocks(blocks: list[dict], username: str ="", display_name: str = "",
                 continue
 
             family = block.get('fontFamily', 'sans-serif')
+            font_name = block.get('fontName')
             size = max(1, int(block.get('fontSize', 24)))
             bold = bool(block.get('bold', False))
             align = block.get('align', 'left')
             layout = block.get('layout', 'word')
             max_w = PRINT_WIDTH - PAD * 2
             line_h = size * 1.25
-            font = _get_font(family, size, bold)
+            font = _get_font(family, size, bold, font_name=font_name)
 
             if align == 'center':
                 tx, anchor = PRINT_WIDTH // 2, 'mt'
@@ -287,13 +313,13 @@ def render_blocks(blocks: list[dict], username: str ="", display_name: str = "",
             elif layout == 'char':
                 _draw_lines(_wrap_chars(draw, text, font, max_w), font)
             elif layout == 'fill':
-                fs = _fill_font_size(draw, text, family, bold, max_w)
-                draw.text((tx, y + PAD), text, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold), anchor=anchor)
+                fs = _fill_font_size(draw, text, family, bold, max_w, font_name=font_name)
+                draw.text((tx, y + PAD), text, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold, font_name=font_name), anchor=anchor)
             elif layout == 'fill-word':
                 wy = float(y + PAD)
                 for word in text.strip().split():
-                    fs = _fill_font_size(draw, word, family, bold, max_w)
-                    draw.text((PAD, wy), word, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold), anchor='lt')
+                    fs = _fill_font_size(draw, word, family, bold, max_w, font_name=font_name)
+                    draw.text((PAD, wy), word, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold, font_name=font_name), anchor='lt')
                     wy += fs + FILL_GAP
             else:  # 'word' (default)
                 _draw_lines(_wrap_words(draw, text, font, max_w), font)

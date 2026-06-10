@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)
 
     app.mount("/static", StaticFiles(directory="server/web/static"), name="static")
+    app.mount("/fonts", StaticFiles(directory="server/fonts"), name="fonts")
 
     app.include_router(auth.router, prefix="/login")
     app.include_router(printers.router)

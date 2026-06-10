@@ -1,9 +1,16 @@
+
 {% extends "base.html" %}
 {% block title %}Receipt Designer — Little Printer{% endblock %}
 {% block main_class %}lp-main--designer{% endblock %}
-
 {% block extra_styles %}
 <style>
+    @font-face { font-family: 'Roboto';           font-weight: 400; src: url('/fonts/Roboto-Regular.woff')           format('woff'); }
+    @font-face { font-family: 'Roboto';           font-weight: 700; src: url('/fonts/Roboto-Bold.woff')              format('woff'); }
+    @font-face { font-family: 'Playfair Display'; font-weight: 400; src: url('/fonts/PlayfairDisplay-Regular.woff')  format('woff'); }
+    @font-face { font-family: 'Playfair Display'; font-weight: 700; src: url('/fonts/PlayfairDisplay-Bold.woff')     format('woff'); }
+    @font-face { font-family: 'JetBrains Mono';   font-weight: 400; src: url('/fonts/JetBrainsMono-Regular.woff')   format('woff'); }
+    @font-face { font-family: 'JetBrains Mono';   font-weight: 700; src: url('/fonts/JetBrainsMono-Bold.woff')      format('woff'); }
+
   /* ── Designer toolbar ── */
   #designer-toolbar {
     height: 54px;
@@ -574,8 +581,20 @@
 
 const PRINT_WIDTH = 384;
 const PAD = 8;
-const FILL_GAP = 8;
+const FILL_GAP = 8; // fixed px gap between words in fill-word mode
 
+const FONT_OPTIONS = [
+  { key: 'roboto',       label: 'Roboto',           cssFamily: 'Roboto, sans-serif' },
+  { key: 'playfair',     label: 'Playfair Display', cssFamily: '"Playfair Display", serif' },
+  { key: 'jetbrains',    label: 'JetBrains Mono',   cssFamily: '"JetBrains Mono", monospace' },
+];
+
+function blockCssFamily(block) {
+  const opt = FONT_OPTIONS.find(f => f.key === block.fontName);
+  return opt ? opt.cssFamily : (block.fontFamily || 'sans-serif');
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
 const state = {
   blocks: [],
   nextId: 1,
@@ -624,7 +643,16 @@ function hideBlockHighlight() {
 }
 
 function addTextBlock() {
-  state.blocks.push({ id: state.nextId++, type: 'text', text: '', fontFamily: 'sans-serif', fontSize: 24, bold: false, align: 'left', layout: 'word' });
+  state.blocks.push({
+    id: state.nextId++,
+    type: 'text',
+    text: '',
+    fontName: 'roboto',
+    fontSize: 24,
+    bold: false,
+    align: 'left',
+    layout: 'word',
+  });
   refreshUI();
 }
 
@@ -753,10 +781,12 @@ function buildTextBody(body, block) {
   familyLbl.className = 'ctrl-label';
   familyLbl.textContent = 'Font ';
   const familySel = document.createElement('select');
-  [['sans-serif','Sans-serif'],['serif','Serif'],['monospace','Monospace']].forEach(([v, t]) => {
-    familySel.appendChild(new Option(t, v, false, block.fontFamily === v));
+  FONT_OPTIONS.forEach(f => {
+    const o = new Option(f.label, f.key, false, block.fontName === f.key);
+    o.style.fontFamily = f.cssFamily;
+    familySel.appendChild(o);
   });
-  familySel.onchange = () => { patchBlock(block.id, { fontFamily: familySel.value }); refreshUI(); };
+  familySel.onchange = () => { patchBlock(block.id, { fontName: familySel.value }); refreshUI(); };
   familyLbl.appendChild(familySel);
   if (!isFill) {
     const sizeLbl = document.createElement('label');
@@ -953,13 +983,28 @@ function blockHeight(ctx, block) {
     const maxW = PRINT_WIDTH - PAD * 2;
     const layout = block.layout || 'word';
     switch (layout) {
-      case 'single': return Math.ceil(block.fontSize * 1.25 + PAD * 2);
-      case 'char': ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`; return Math.ceil(wrapTextByChar(ctx, block.text, maxW).length * block.fontSize * 1.25 + PAD * 2);
-      case 'word': ctx.font = `${w}${block.fontSize}px ${block.fontFamily}`; return Math.ceil(wrapText(ctx, block.text, maxW).length * block.fontSize * 1.25 + PAD * 2);
-      case 'fill': return getFillFontSize(ctx, block.text, block.fontFamily, block.bold, maxW) + PAD * 2;
+      case 'single':
+        return Math.ceil(block.fontSize * 1.25 + PAD * 2);
+      case 'char': {
+        ctx.font = `${w}${block.fontSize}px ${blockCssFamily(block)}`;
+        const lines = wrapTextByChar(ctx, block.text, maxW);
+        return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
+      }
+      case 'word': {
+        ctx.font = `${w}${block.fontSize}px ${blockCssFamily(block)}`;
+        const lines = wrapText(ctx, block.text, maxW);
+        return Math.ceil(lines.length * block.fontSize * 1.25 + PAD * 2);
+      }
+      case 'fill': {
+        const fs = getFillFontSize(ctx, block.text, blockCssFamily(block), block.bold, maxW);
+        return fs + PAD * 2;
+      }
       case 'fill-word': {
         const words = block.text.trim().split(/\s+/);
-        return words.reduce((sum, word) => sum + getFillFontSize(ctx, word, block.fontFamily, block.bold, maxW) + FILL_GAP, PAD * 2 - FILL_GAP);
+        return words.reduce((sum, word) => {
+          const fs = getFillFontSize(ctx, word, blockCssFamily(block), block.bold, maxW);
+          return sum + fs + FILL_GAP;
+        }, PAD * 2 - FILL_GAP); // subtract one gap — last word has no trailing gap
       }
     }
   }
@@ -1013,15 +1058,49 @@ function drawBlocksOnCanvas(canvas, blocks, dither, threshold) {
     const h = heights[i];
     if (h <= 0) { y += h; return; }
     if (block.type === 'text' && block.text.trim()) {
-      const bw = block.bold ? 'bold ' : '', maxW = PRINT_WIDTH - PAD*2, layout = block.layout || 'word';
-      ctx.fillStyle = '#000'; ctx.textBaseline = 'top'; ctx.textAlign = block.align;
-      const x = block.align==='left' ? PAD : block.align==='center' ? PRINT_WIDTH/2 : PRINT_WIDTH-PAD;
-      if (layout==='single') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; ctx.fillText(block.text, x, y+PAD); }
-      else if (layout==='char') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; wrapTextByChar(ctx,block.text,maxW).forEach((l,li)=>ctx.fillText(l,x,y+PAD+li*block.fontSize*1.25)); }
-      else if (layout==='word') { ctx.font=`${bw}${block.fontSize}px ${block.fontFamily}`; wrapText(ctx,block.text,maxW).forEach((l,li)=>ctx.fillText(l,x,y+PAD+li*block.fontSize*1.25)); }
-      else if (layout==='fill') { const fs=getFillFontSize(ctx,block.text,block.fontFamily,block.bold,maxW); ctx.font=`${bw}${fs}px ${block.fontFamily}`; ctx.fillText(block.text,x,y+PAD); }
-      else if (layout==='fill-word') { ctx.textAlign='left'; let ly=y+PAD; for(const word of block.text.trim().split(/\s+/)){const fs=getFillFontSize(ctx,word,block.fontFamily,block.bold,maxW); ctx.font=`${bw}${fs}px ${block.fontFamily}`; ctx.fillText(word,PAD,ly); ly+=fs+FILL_GAP;} }
-      const td=ctx.getImageData(0,y,PRINT_WIDTH,h); applyThreshold(td,threshold); ctx.putImageData(td,0,y);
+      const bw = block.bold ? 'bold ' : '';
+      const maxW = PRINT_WIDTH - PAD * 2;
+      const layout = block.layout || 'word';
+      ctx.fillStyle = '#000';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = block.align;
+      const x = block.align === 'left' ? PAD
+               : block.align === 'center' ? PRINT_WIDTH / 2
+               : PRINT_WIDTH - PAD;
+
+      const cssFamily = blockCssFamily(block);
+      if (layout === 'single') {
+        ctx.font = `${bw}${block.fontSize}px ${cssFamily}`;
+        ctx.fillText(block.text, x, y + PAD);
+      } else if (layout === 'char') {
+        ctx.font = `${bw}${block.fontSize}px ${cssFamily}`;
+        const lines = wrapTextByChar(ctx, block.text, maxW);
+        const lineH = block.fontSize * 1.25;
+        lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
+      } else if (layout === 'word') {
+        ctx.font = `${bw}${block.fontSize}px ${cssFamily}`;
+        const lines = wrapText(ctx, block.text, maxW);
+        const lineH = block.fontSize * 1.25;
+        lines.forEach((line, li) => ctx.fillText(line, x, y + PAD + li * lineH));
+      } else if (layout === 'fill') {
+        const fs = getFillFontSize(ctx, block.text, cssFamily, block.bold, maxW);
+        ctx.font = `${bw}${fs}px ${cssFamily}`;
+        ctx.fillText(block.text, x, y + PAD);
+      } else if (layout === 'fill-word') {
+        const words = block.text.trim().split(/\s+/);
+        let lineY = y + PAD;
+        ctx.textAlign = 'left';
+        for (const word of words) {
+          const fs = getFillFontSize(ctx, word, cssFamily, block.bold, maxW);
+          ctx.font = `${bw}${fs}px ${cssFamily}`;
+          ctx.fillText(word, PAD, lineY);
+          lineY += fs + FILL_GAP;
+        }
+      }
+
+      const td = ctx.getImageData(0, y, PRINT_WIDTH, h);
+      applyThreshold(td);
+      ctx.putImageData(td, 0, y);
     }
     if (block.type==='image' && block.imageEl && !block.tainted) {
       ctx.drawImage(block.imageEl,0,y,PRINT_WIDTH,h);
@@ -1098,6 +1177,23 @@ async function pollStatus() {
     document.getElementById('status-dot').className='dt-printer-dot';
     document.getElementById('btn-print').disabled=true;
   }
+}
+
+// ── Print / Save ───────────────────────────────────────────────────────────
+
+function getCanvasBlob() {
+  return new Promise(resolve => makeCleanCanvas().toBlob(resolve, 'image/png'));
+}
+
+function _blocksForBackend(blocks) {
+  return blocks
+    .filter(b => !(b.type === 'image' && b.tainted))
+    .map(b => {
+      if (b.type === 'text')   return { type: 'text', text: b.text, fontName: b.fontName, fontFamily: b.fontFamily || 'sans-serif', fontSize: b.fontSize, bold: b.bold, align: b.align, layout: b.layout };
+      if (b.type === 'image')  return { type: 'image', imageSrc: b.imageSrc };
+      if (b.type === 'border') return { type: 'border', thickness: b.thickness, stroke: b.stroke };
+      return b;
+    });
 }
 
 async function printReceipt() {
@@ -1244,5 +1340,6 @@ document.getElementById('threshold-slider').oninput = function(e) {
 pollStatus();
 setInterval(pollStatus, 4000);
 refreshUI();
+document.fonts.ready.then(() => refreshUI());
 </script>
 {% endblock %}
