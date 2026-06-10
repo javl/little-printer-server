@@ -19,7 +19,7 @@
     border-bottom: 1px dashed var(--lp-ink);
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: end;
     padding: 0 20px;
     gap: 14px;
   }
@@ -233,16 +233,21 @@
   .size-slider { flex: 1; min-width: 0; cursor: pointer; accent-color: var(--lp-blue); height: 4px; }
   .size-val { font-size: 10px; color: var(--lp-dot); min-width: 30px; text-align: right; font-family: var(--lp-font-mono); }
   .align-controls { display: flex; gap: 4px; }
+  .align-controls { flex-wrap: wrap; }
   .align-btn {
     flex: 1;
-    padding: 4px 0;
+    min-width: 0;
+    padding: 4px 3px;
     border: 1.5px solid var(--lp-faint);
     border-radius: var(--lp-radius-sm);
     background: var(--lp-card);
     cursor: pointer;
-    font-size: 11px;
+    font-size: 10px;
     color: var(--lp-sub);
     font-family: var(--lp-font-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .align-btn:hover:not(.active) { background: var(--lp-panel); }
   .align-btn.active { background: var(--lp-ink); color: var(--lp-paper); border-color: var(--lp-ink); }
@@ -775,10 +780,12 @@ function buildTextBody(body, block) {
   ta.value = block.text;
   ta.oninput = () => { patchBlock(block.id, { text: ta.value }); renderPreview(); };
   body.appendChild(ta);
-  const controls = document.createElement('div');
-  controls.className = 'text-controls';
+  // ── Row 1: Font + Bold ──
+  const fontRow = document.createElement('div');
+  fontRow.className = 'text-controls';
   const familyLbl = document.createElement('label');
   familyLbl.className = 'ctrl-label';
+  familyLbl.style.flex = '1';
   familyLbl.textContent = 'Font ';
   const familySel = document.createElement('select');
   FONT_OPTIONS.forEach(f => {
@@ -788,7 +795,20 @@ function buildTextBody(body, block) {
   });
   familySel.onchange = () => { patchBlock(block.id, { fontName: familySel.value }); refreshUI(); };
   familyLbl.appendChild(familySel);
+  const boldLbl = document.createElement('label');
+  boldLbl.className = 'ctrl-label';
+  boldLbl.style.flexShrink = '0';
+  const boldCb = document.createElement('input');
+  boldCb.type = 'checkbox';
+  boldCb.checked = block.bold;
+  boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); };
+  boldLbl.append(boldCb, ' Bold');
+  fontRow.append(familyLbl, boldLbl);
+  body.appendChild(fontRow);
+  // ── Row 2: Size slider (only if not fill mode) ──
   if (!isFill) {
+    const sizeRow = document.createElement('div');
+    sizeRow.className = 'text-controls';
     const sizeLbl = document.createElement('label');
     sizeLbl.className = 'ctrl-label size-ctrl-label';
     sizeLbl.textContent = 'Size ';
@@ -804,18 +824,9 @@ function buildTextBody(body, block) {
       renderPreview();
     };
     sizeLbl.append(sizeSlider, sizeVal);
-    controls.appendChild(sizeLbl);
+    sizeRow.appendChild(sizeLbl);
+    body.appendChild(sizeRow);
   }
-  const boldLbl = document.createElement('label');
-  boldLbl.className = 'ctrl-label';
-  const boldCb = document.createElement('input');
-  boldCb.type = 'checkbox';
-  boldCb.checked = block.bold;
-  boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); };
-  boldLbl.append(boldCb, ' Bold');
-  controls.prepend(familyLbl);
-  controls.appendChild(boldLbl);
-  body.appendChild(controls);
   if (layout !== 'fill-word') {
     const alignDiv = document.createElement('div');
     alignDiv.className = 'align-controls';
