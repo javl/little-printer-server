@@ -57,9 +57,20 @@
      one per publication target (<code>publication_key</code>, …). <code>status</code> is
      <code>sent</code> or <code>failed</code> (printer offline).</p>
 
-  <h3>Example</h3>
+  <h3>Examples</h3>
+
+  <h4>Send JSON payload to printer</h4>
   <pre><code>curl -X POST {{ request.base_url }}api/v1/print \
   -F 'print_keys=&lt;printer-key&gt;' \
+  -F 'design_json=[{"type":"text","text":"Hi {user} on {printername} at {time}","fontSize":24,"align":"center"}]'</code></pre>
+
+  <h4>Send image from URL to multiple printers</h4>
+  <pre><code>curl -X POST {{ request.base_url }}api/v1/print \
+  -F 'print_keys=&lt;printer-key-1&gt;, &lt;printer-key-2&gt;' \
+  -F 'design_json=[{"type":"text","text":"Hi {username} on {printername} at {time}","fontSize":24,"align":"center"}]'</code></pre>
+
+  <h4>Send image to all printers subscribed to publication</h4>
+  <pre><code>curl -X POST {{ request.base_url }}api/v1/print \
   -F 'publication_keys=&lt;publication-key&gt;' \
   -F 'username=Jasper' \
   -F 'design_json=[{"type":"text","text":"Hi {username} on {printername} at {time}","fontSize":24,"align":"center"}]'</code></pre>
