@@ -20,11 +20,14 @@
     <tbody>
       <tr><td><code>print_keys</code></td><td>at least one key</td><td>Repeatable. Each is a printer print-key secret.</td></tr>
       <tr><td><code>publication_keys</code></td><td>(across both)</td><td>Repeatable. Each is a publication print-key secret; expands to all its subscribers.</td></tr>
-      <tr><td><code>design_json</code></td><td>one of</td><td>JSON array of blocks (see below). Rendered per target.</td></tr>
-      <tr><td><code>image</code></td><td>design_json or image</td><td>Image file (PNG/JPG). Resized to 384&nbsp;px wide, 1-bit dithered. Not both.</td></tr>
+      <tr><td><code>design_json</code></td><td>exactly one source</td><td>JSON array of blocks (see below). Rendered per target.</td></tr>
+      <tr><td><code>image</code></td><td>exactly one source</td><td>Uploaded image file (PNG/JPG). Resized to 384&nbsp;px wide, 1-bit dithered.</td></tr>
+      <tr><td><code>image_b64</code></td><td>exactly one source</td><td>Base64 image; a <code>data:image/png;base64,…</code> prefix is allowed. Max 10&nbsp;MB.</td></tr>
+      <tr><td><code>image_url</code></td><td>exactly one source</td><td>http(s) URL the server fetches. Public hosts only, no redirects, image content-type, max 10&nbsp;MB.</td></tr>
       <tr><td><code>username</code></td><td>optional</td><td>Sender name, also fills the <code>{username}</code> variable.</td></tr>
     </tbody>
   </table>
+  <p class="note">Provide <strong>exactly one</strong> content source: <code>design_json</code>, <code>image</code>, <code>image_b64</code>, or <code>image_url</code>.</p>
 
   <h3><code>design_json</code> block reference</h3>
   <p>An ordered array of block objects. Supported types:</p>

@@ -19,9 +19,24 @@ from server.models.publications import Publication, PublicationSubscription
 from server.models.user import User
 from server.protocol import registry
 from server.web.deps import get_api_key_user, get_current_user
+from server.web.image_fetch import fetch_remote_image, ImageFetchError, MAX_IMAGE_BYTES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1")
+
+
+def _decode_image_b64(value: str) -> bytes:
+    """Decode a base64 image, tolerating an optional ``data:...;base64,`` prefix.
+    Enforces the same size cap as remote fetches before any decode work."""
+    if value.startswith("data:"):
+        _, _, value = value.partition(",")
+    # 4 base64 chars -> 3 bytes; reject oversized payloads before allocating.
+    if len(value) > (MAX_IMAGE_BYTES // 3 + 1) * 4:
+        raise HTTPException(413, "image too large (max 10 MB)")
+    try:
+        return base64.b64decode(value, validate=True)
+    except Exception as exc:
+        raise HTTPException(400, f"Invalid image_b64: {exc}")
 
 
 class PrintRequest(BaseModel):
@@ -88,22 +103,30 @@ async def api_print_by_keys(
     publication_keys: Annotated[list[str], Form()] = [],
     username: Annotated[str, Form()] = "",
     image: Annotated[Optional[UploadFile], File()] = None,
+    image_b64: Annotated[Optional[str], Form()] = None,
+    image_url: Annotated[Optional[str], Form()] = None,
     design_json: Annotated[Optional[str], Form()] = None,
     db: Session = Depends(get_db),
 ):
     """Print via one or more print keys and/or publication keys.
 
-    Provide either an image file or a design_json block array (not both).
+    Provide exactly one content source: an uploaded ``image`` file, a base64
+    ``image_b64`` string, a remote ``image_url``, or a ``design_json`` block array.
     Authentication is via the keys themselves — no user login required. A
     publication key fans out to every printer subscribed to that publication.
 
     The content is rendered once per target printer, so design_json variables
-    like {printername} resolve to each printer's own name.
+    like {printername} resolve to each printer's own name. Image sources are
+    rendered once and shared across targets.
     """
-    if image is None and not design_json:
-        raise HTTPException(400, "Provide either 'image' or 'design_json'")
-    if image is not None and design_json:
-        raise HTTPException(400, "Provide either 'image' or 'design_json', not both")
+    sources = {
+        "image": image is not None,
+        "image_b64": bool(image_b64),
+        "image_url": bool(image_url),
+        "design_json": bool(design_json),
+    }
+    if sum(sources.values()) != 1:
+        raise HTTPException(400, "Provide exactly one of 'image', 'image_b64', 'image_url', 'design_json'")
     if not print_keys and not publication_keys:
         raise HTTPException(400, "Provide at least one 'print_keys' or 'publication_keys'")
 
@@ -133,21 +156,30 @@ async def api_print_by_keys(
     # is rendered per target so {printername} differs.
     blocks = None
     shared_image = None
-    if image is not None:
-        if not image.content_type or not image.content_type.startswith("image/"):
-            raise HTTPException(400, "Image file required")
-        img_data = await image.read()
-        try:
-            shared_image = image_encoding.png_pipeline(img_data)
-        except Exception as exc:
-            raise HTTPException(400, f"Invalid image: {exc}")
-    else:
+    if sources["design_json"]:
         try:
             blocks = json.loads(design_json)
             if not isinstance(blocks, list):
                 raise ValueError("Expected a JSON array")
         except Exception as exc:
             raise HTTPException(400, f"Invalid design_json: {exc}")
+    else:
+        # Resolve the chosen image source to raw bytes, then render once.
+        if image is not None:
+            if not image.content_type or not image.content_type.startswith("image/"):
+                raise HTTPException(400, "Image file required")
+            img_data = await image.read()
+        elif image_b64:
+            img_data = _decode_image_b64(image_b64)
+        else:
+            try:
+                img_data, _mime = await fetch_remote_image(image_url)
+            except ImageFetchError as exc:
+                raise HTTPException(exc.status, exc.message)
+        try:
+            shared_image = image_encoding.png_pipeline(img_data)
+        except Exception as exc:
+            raise HTTPException(400, f"Invalid image: {exc}")
 
     # Build ordered, deduplicated targets as (printer, printername); first label wins.
     targets: list[tuple[Printer, str]] = []

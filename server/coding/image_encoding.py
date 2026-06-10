@@ -2,6 +2,13 @@ from PIL import Image
 from itertools import groupby
 import struct
 import io
+import warnings
+
+# Guard against decompression bombs: a small compressed file can decode to a huge
+# bitmap. Prints are tiny (384 px wide), so cap well below PIL's default. Promote the
+# warning to an error so anything over the cap raises instead of slipping through.
+Image.MAX_IMAGE_PIXELS = 50_000_000  # ~50 MP
+warnings.simplefilter("error", Image.DecompressionBombWarning)
 
 WHITE = '\xff'
 BLACK = '\x00'

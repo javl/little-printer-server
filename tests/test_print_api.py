@@ -122,6 +122,13 @@ def _post_json_blocks(client, keys: list[str], blocks: list, username: str = "te
     return client.post("/api/v1/print", files=files)
 
 
+def _post_fields(client, keys: list[str], extra: list[tuple], username: str = "tester"):
+    files = list(extra)
+    files += [("print_keys", (None, k)) for k in keys]
+    files.append(("username", (None, username)))
+    return client.post("/api/v1/print", files=files)
+
+
 class TestApiPrintByKeys:
     def test_image_valid_key_returns_200(self, client, active_key):
         with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)):
@@ -280,6 +287,48 @@ class TestApiPrintByKeys:
         assert sum("print_key" in r for r in results) == 1
         assert sum("publication_key" in r for r in results) == 2
 
+    def test_image_b64_valid(self, client, active_key):
+        import base64
+        b64 = base64.b64encode(_png_bytes()).decode()
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)):
+            resp = _post_fields(client, [active_key.secret], [("image_b64", (None, b64))])
+        assert resp.status_code == 200
+        assert resp.json()["results"][0]["status"] == "sent"
+
+    def test_image_b64_data_url_prefix(self, client, active_key):
+        import base64
+        b64 = "data:image/png;base64," + base64.b64encode(_png_bytes()).decode()
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)):
+            resp = _post_fields(client, [active_key.secret], [("image_b64", (None, b64))])
+        assert resp.status_code == 200
+
+    def test_invalid_image_b64_returns_400(self, client, active_key):
+        resp = _post_fields(client, [active_key.secret], [("image_b64", (None, "!!!not-base64!!!"))])
+        assert resp.status_code == 400
+
+    def test_image_url_fetches_and_prints(self, client, active_key):
+        fetch = AsyncMock(return_value=(_png_bytes(), "image/png"))
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)), \
+             patch("server.web.api.fetch_remote_image", new=fetch):
+            resp = _post_fields(client, [active_key.secret], [("image_url", (None, "https://example.com/a.png"))])
+        assert resp.status_code == 200
+        assert resp.json()["results"][0]["status"] == "sent"
+        fetch.assert_awaited_once()
+
+    def test_image_url_blocked_returns_error(self, client, active_key):
+        from server.web.image_fetch import ImageFetchError
+        fetch = AsyncMock(side_effect=ImageFetchError("URL not allowed", 400))
+        with patch("server.web.api.fetch_remote_image", new=fetch):
+            resp = _post_fields(client, [active_key.secret], [("image_url", (None, "http://169.254.169.254/"))])
+        assert resp.status_code == 400
+
+    def test_multiple_sources_returns_400(self, client, active_key):
+        import base64
+        b64 = base64.b64encode(_png_bytes()).decode()
+        resp = _post_fields(client, [active_key.secret],
+                            [("image", ("t.png", _png_bytes(), "image/png")), ("image_b64", (None, b64))])
+        assert resp.status_code == 400
+
     def test_renders_per_target_with_printername(self, client, publication, active_key):
         # `printer` (named "Alpha", reached via print key) + pub subscriber "Beta".
         from PIL import Image as _Image
@@ -298,3 +347,39 @@ class TestApiPrintByKeys:
         # name ("Alpha"); the other takes the publication title.
         assert len(captured) == 2
         assert set(captured) == {"Alpha", "Daily News"}
+
+
+class TestImageFetchSSRF:
+    """SSRF protections in server.web.image_fetch._validate_and_resolve."""
+
+    def _addrinfo(self, ip):
+        family = 10 if ":" in ip else 2  # AF_INET6 / AF_INET
+        return [(family, 1, 6, "", (ip, 0))]
+
+    def test_rejects_non_http_scheme(self):
+        from server.web.image_fetch import _validate_and_resolve, ImageFetchError
+        with pytest.raises(ImageFetchError):
+            _validate_and_resolve("file:///etc/passwd")
+
+    def test_rejects_private_ip(self):
+        from server.web import image_fetch
+        from server.web.image_fetch import _validate_and_resolve, ImageFetchError
+        with patch.object(image_fetch.socket, "getaddrinfo", return_value=self._addrinfo("10.0.0.5")):
+            with pytest.raises(ImageFetchError):
+                _validate_and_resolve("http://internal.example.com/x.png")
+
+    def test_rejects_link_local_metadata(self):
+        from server.web import image_fetch
+        from server.web.image_fetch import _validate_and_resolve, ImageFetchError
+        with patch.object(image_fetch.socket, "getaddrinfo", return_value=self._addrinfo("169.254.169.254")):
+            with pytest.raises(ImageFetchError):
+                _validate_and_resolve("http://metadata/x.png")
+
+    def test_public_ip_pins_to_ip(self):
+        from server.web import image_fetch
+        from server.web.image_fetch import _validate_and_resolve
+        with patch.object(image_fetch.socket, "getaddrinfo", return_value=self._addrinfo("93.184.216.34")):
+            ip, host, url_with_ip = _validate_and_resolve("https://example.com/a.png")
+        assert ip == "93.184.216.34"
+        assert host == "example.com"
+        assert "93.184.216.34" in url_with_ip
