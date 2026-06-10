@@ -322,6 +322,11 @@ html, body {
 }
 .flash-dismiss:hover { color: var(--lp-ink); }
 
+:root[data-theme="dark"] .flash {
+  background: #2a2410;
+  color: var(--lp-ink);
+}
+
 /* ── Responsive ───────────────────────────────────────── */
 
 @media (max-width: 700px) {

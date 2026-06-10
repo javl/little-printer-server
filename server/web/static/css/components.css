@@ -435,6 +435,11 @@ label select {
   font-family: var(--lp-font-sans);
   transition: border-color 0.15s;
 }
+select option {
+  background: var(--lp-card);
+  color: var(--lp-ink);
+}
+
 label input:focus,
 label textarea:focus,
 label select:focus {
@@ -767,6 +772,12 @@ section h2 { margin-top: 0; }
   margin: 0 0 6px;
 }
 .alert-warning p:last-child, .callout-warning p:last-child { margin-bottom: 0; }
+
+:root[data-theme="dark"] .alert-warning,
+:root[data-theme="dark"] .callout-warning {
+  background: #2a2410;
+  color: var(--lp-ink);
+}
 
 /* ── Hero ─────────────────────────────────────────────── */
 

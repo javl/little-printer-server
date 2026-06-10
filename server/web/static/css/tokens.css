@@ -54,6 +54,9 @@
 /* ── Dark theme overrides ────────────────────────────────
    Toggled by .theme-toggle-btn via data-theme on <html>. */
 :root[data-theme="dark"] {
+  /* Paint native controls (select popup, scrollbars) dark */
+  color-scheme: dark;
+
   --lp-paper:   #15171B;
   --lp-panel:   #1B1E24;
   --lp-card:    #22262D;
