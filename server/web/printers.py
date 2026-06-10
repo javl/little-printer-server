@@ -242,8 +242,9 @@ async def claim_submit(
         existing.name = printer_name
 
     if printer is not None:
-        if not already_owned:
-            printer.users.append(user)
+        # A printer has a single owner. Claiming reassigns it to the new user,
+        # removing any previous owner. Sharing is done via print keys, not ownership.
+        printer.users = [user]
         printer.used_claim_code = code
         if printer.name is None or already_owned:
             printer.name = printer_name

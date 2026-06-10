@@ -162,12 +162,12 @@ def _phone_home(db: Session, device_address: str, hardware_address: str, printer
     if claims and printer.name is None:
         printer.name = claims[0].name
 
-    existing_user_ids = {user.id for user in printer.users}
-    for claim in claims:
-        if claim.by_id in existing_user_ids:
-            continue
-        printer.users.append(claim.by)
-        existing_user_ids.add(claim.by_id)
+    # A printer has a single owner: the holder of the active claim code (the one
+    # used to claim it), falling back to the most recent claim.
+    if claims:
+        active = next((c for c in claims if c.claim_code == printer.used_claim_code), claims[-1])
+        if list(printer.users) != [active.by]:
+            printer.users = [active.by]
 
     db.commit()
 
