@@ -12,19 +12,6 @@ from sqlalchemy.orm import Session
 from server.models.user import User
 from server.config import settings
 
-NAV_ITEMS = [
-    {"id": "dashboard",    "label": "Dashboard",           "icon": "home",    "url": "/",             "active_prefixes": [], "require_auth": True},
-    {"id": "printers",     "label": "Printers",             "icon": "printer", "url": "/printers",     "active_prefixes": ["/printers", "/printer/", "/claim"], "require_auth": True},
-    {"id": "admin",        "label": "[admin]",              "icon": "list",    "url": "/admin",        "active_prefixes": ["/admin"], "admin_only": True},
-    {"id": "publications", "label": "Publications",          "icon": "book",    "url": "/publications", "active_prefixes": ["/publications"], "require_auth": True},
-    {"id": "designer",     "label": "Receipt Designer",     "icon": "pencil",  "url": "/design",       "active_prefixes": ["/design"], "require_auth": True},
-    {"id": "api",          "label": "API Info",              "icon": "code",    "url": "/api-info",     "active_prefixes": ["/api-info"]},
-    {"id": "settings",     "label": "Settings",              "icon": "gear",    "url": "/settings",     "active_prefixes": ["/settings"], "require_auth": True},
-    {"id": "bridge",       "label": "ESP Bridge",            "icon": "chip",    "url": "/esp-bridge",   "active_prefixes": ["/esp-bridge", "/raspberry-pi-bridge"]},
-    {"id": "about",        "label": "About",                 "icon": "info",    "url": "/about",        "active_prefixes": ["/about"]},
-    {"id": "privacy",      "label": "Privacy",               "icon": "shield",  "url": "/privacy",      "active_prefixes": ["/privacy"]},
-]
-
 
 def _css_hash() -> str:
     """Compute a hash of all CSS files for cache busting."""
@@ -46,7 +33,6 @@ _env = Environment(
     auto_reload=settings.DEBUG,
 )
 _env.globals["css_version"] = _css_hash()
-_env.globals["nav_items"] = NAV_ITEMS
 templates = Jinja2Templates(env=_env)
 
 
