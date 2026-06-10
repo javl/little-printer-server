@@ -87,22 +87,46 @@
     {% set path = request.url.path %}
     <nav class="lp-sidebar" id="sidebar">
       <div class="lp-sidebar__nav">
-        {% for item in nav_items %}
-          {% if not (item.get('require_auth') and not request.session.get("user_id")) and not (item.get('admin_only') and not (user and user.is_admin)) %}
-            {% set ns = namespace(active=false) %}
-            {% if path == '/' and item.url == '/' %}{% set ns.active = true %}
-            {% elif item.url != '/' and path.startswith(item.url) %}{% set ns.active = true %}
-            {% else %}
-              {% for prefix in item.get('active_prefixes', []) %}
-                {% if path.startswith(prefix) %}{% set ns.active = true %}{% endif %}
-              {% endfor %}
-            {% endif %}
-          <a href="{{ item.url }}" class="nav-item{% if ns.active %} nav-item--active{% endif %}">
-            {{ icon(item.icon, 17, 1.7) }}
-            <span>{{ item.label }}</span>
-          </a>
-          {% endif %}
-        {% endfor %}
+        <a href="/" class="nav-item {% if path == '/' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M3 9.5 10 3l7 6.5M5 8.5V17h10V8.5"></path></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="/printers" class="nav-item {% if path == '/printers' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z"></path></svg>
+          <span>Printers</span>
+        </a>
+        <a href="/design" class="nav-item {% if path == '/design' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M13.5 3.5l3 3L7 16l-3.5.5L4 13zM12 5l3 3"></path></svg>
+          <span>Receipt Designer</span>
+        </a>
+        <a href="/publications" class="nav-item {% if path == '/publications' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M4 4h7a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H4zM16 4h-1a2 2 0 0 0-2 2v9a2 2 0 0 1 2-2h1z"></path></svg>
+          <span>Publications</span>
+        </a>
+        <a href="/api-info" class="nav-item {% if path == '/api-info' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"></path></svg>
+          <span>API Info</span>
+        </a>
+        <a href="/settings" class="nav-item {% if path == '/settings' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"></path></svg>
+          <span>Settings</span>
+        </a>
+        <a href="/raspberry-pi-bridge" class="mt-3 nav-item {% if path == '/raspberry-pi-bridge' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 6h8v8H6zM8.5 8.5h3v3h-3zM8 3v2M12 3v2M8 15v2M12 15v2M3 8h2M3 12h2M15 8h2M15 12h2"></path></svg>
+          <span>RPi Bridge</span>
+        </a>
+        <a href="/esp-bridge" class="nav-item {% if path == '/esp-bridge' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 6h8v8H6zM8.5 8.5h3v3h-3zM8 3v2M12 3v2M8 15v2M12 15v2M3 8h2M3 12h2M15 8h2M15 12h2"></path></svg>
+          <span>ESP Bridge</span>
+        </a>
+        <a href="/about" class="mt-3 nav-item {% if path == '/about' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 9v4.5M10 6.6h.01"></path></svg>
+          <span>About</span>
+        </a>
+        <a href="/privacy" class="nav-item {% if path == '/privacy' %}nav-item--active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M10 3l6 2.2V10c0 4-2.7 6-6 7-3.3-1-6-3-6-7V5.2z"></path></svg>
+          <span>Privacy</span>
+        </a>
       </div>
       <div class="lp-sidebar__footer">
         <div class="lp-footer-links">

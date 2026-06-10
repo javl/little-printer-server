@@ -4,8 +4,145 @@
 
 <h1>Raspberry Pi Bridge</h1>
 
-<p>You can replace your original bridge device (the device that sits between the Little Printer and your router) with a Raspberry Pi and Zigbee dongle.</p>
+<p>You can replace your original bridge device - the device that sits between the Little Printer and your router - with a Raspberry Pi with Zigbee dongle, or an ESP32-C6.</p>
 
-<p>I'll update this page, but for now you can find the installation instructions on the <a href="https://github.com/javl/little-printer-bridge/wiki/Install-on-Raspberry-Pi" target="_blank">Little Printer Bridge Wiki</a>.</p>
+<p>
+This page describes how to set up a Raspberry Pi as your bridge device. See <a href="/esp-bridge" target="_self">the ESP Bridge page</a> for instructions on how to set up an ESP32-C6 as a bridge.
+</p>
+<h3>Extended instructions:</h3>
+<p>For more detailed instructions on setting up the Raspberry Pi bridge, including screenshots, see <a href="https://github.com/javl/little-printer-bridge/wiki/Install-on-Raspberry-Pi" target="_blank">this page</a>.</p>
+<h3>In short:</h3>
+<p>Follow these steps needed to install the Python bridge:</p>
 
+<p>
+  <ol>
+    <li>Use <a href="https://www.raspberrypi.com/software/" target="_blank">the Raspberry Pi Imager program</a> to flash the latest <code>Raspberry OS Lite</code> image to your Raspberry Pi - you don't need the desktop version.</li>
+    <li>Open the <code>boot</code> partition of the SD card and paste below scripts into <code>network-config</code> and <code>user-data</code>.</li>
+    <li>Eject the SD card, insert it into the Raspberry Pi, and power it on</li>
+  </ol>
+
+  <h3>network-config</h3>
+  <div>Update the network configuration with your WiFi credentials</div>
+  <div class="code-block">
+  <button type="button" class="copy-btn" aria-label="Copy to clipboard">Copy</button>
+  <pre><code>network:
+  version: 2
+  wifis:
+    wlan0:
+      dhcp4: true
+      # Change this to your country code (ISO 3166-1 alpha-2)
+      regulatory-domain: "NL"
+      access-points:
+        "YourNetworkName":
+          password: "YourPassword"
+      optional: false
+  </code></pre>
+  </div>
+
+  <h3>user-data</h3>
+  <div class="code-block">
+  <button type="button" class="copy-btn" aria-label="Copy to clipboard">Copy</button>
+  <pre><code>#cloud-config
+
+hostname: little-printer-bridge
+manage_etc_hosts: true
+
+timezone: Europe/Amsterdam
+keyboard:
+  layout: us
+
+# Create bridge user
+users:
+  - name: bridge
+    groups: users,adm,dialout,audio,netdev,video,plugdev,cdrom,games,input,gpio,spi,i2c,render,sudo
+    shell: /bin/bash
+    lock_passwd: false
+    passwd: "$6$boqkDuR6gaVxXbFA$glw/miVRIqHulbFK0Bebyyov0NKQ3z7tlyUS7RYkXGjDozcEiSG.jSw2IDSI/ghItMpaJx/92Zajr.v6ebqmU1"
+
+rpi:
+  interfaces:
+    i2c: true
+    spi: true
+
+# SSH disabled by default for security
+# enable_ssh: true
+
+# Update system packages
+package_update: true
+packages:
+  - libopenjp2-7
+  - python3-pip
+  - git
+  - libfreetype-dev
+
+# Create service file
+write_files:
+  - path: /etc/systemd/system/little-printer-bridge.service
+    permissions: '0644'
+    owner: root:root
+    content: |
+      [Unit]
+      Description=Little Printer Bridge Script
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=bridge
+      WorkingDirectory=/opt/little-printer-bridge
+      ExecStartPre=/bin/sh -c 'until ping -c1 1.1.1.1 > /dev/null 2>&1; do sleep 2; done'
+
+      ExecStart=/opt/little-printer-bridge/venv/bin/python3 -m bridge.main
+
+      Restart=on-failure
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  # Clone the repository into /opt
+  - git clone https://github.com/javl/little-printer-bridge.git /opt/little-printer-bridge
+
+  # Transfer folder ownership to the bridge user so it can generate config.json
+  - chown -R bridge:bridge /opt/little-printer-bridge
+
+  # Create virtual env
+  - python3 -m venv /opt/little-printer-bridge/venv
+
+  # Install python requirements into venv
+  - /opt/little-printer-bridge/venv/bin/pip install -r /opt/little-printer-bridge/bridge/requirements.txt
+
+  # Tell systemd to find the file created by write_files, then boot it up
+  - systemctl daemon-reload
+  - systemctl enable little-printer-bridge.service
+  - systemctl start little-printer-bridge.service
+
+  # Disable cloud-init for subsequent boots
+  - touch /etc/cloud/cloud-init.disabled
+</code></pre>
+  </div>
+</p>
+</p>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.querySelectorAll('.code-block .copy-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var code = btn.parentElement.querySelector('code');
+    if (!code) return;
+    navigator.clipboard.writeText(code.textContent).then(function () {
+      var prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(function () {
+        btn.textContent = prev;
+        btn.classList.remove('copied');
+      }, 1500);
+    });
+  });
+});
+</script>
 {% endblock %}

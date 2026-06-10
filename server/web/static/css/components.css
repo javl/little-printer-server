@@ -597,6 +597,61 @@ code {
   word-break: break-all;
 }
 
+pre {
+  background: var(--lp-panel);
+  border: 1px solid var(--lp-faint);
+  padding: 12px 14px;
+  border-radius: var(--lp-radius-sm);
+  overflow-x: auto;
+  white-space: pre;
+  max-width: 900px;
+}
+
+pre code {
+  border: none;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  word-break: normal;
+  white-space: inherit;
+  display: block;
+}
+
+.code-block {
+  position: relative;
+  max-width: 900px;
+}
+
+.code-block pre {
+  max-width: none;
+}
+
+.code-block .copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-family: var(--lp-font-mono);
+  color: var(--lp-sub);
+  background: var(--lp-bg);
+  border: 1px solid var(--lp-faint);
+  border-radius: var(--lp-radius-sm);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.code-block .copy-btn:hover {
+  opacity: 1;
+}
+
+.code-block .copy-btn.copied {
+  color: var(--lp-accent, var(--lp-ink));
+  opacity: 1;
+}
+
 /* ── Drop zone ────────────────────────────────────────── */
 
 .drop-zone {
