@@ -4,7 +4,7 @@
 
 <h1>ESP Bridge</h1>
 
-<p>You can replace your original bridge device (the device that sits between the Little Printer and your router) with a small and affordable microcontroller. I've choosen to use the Seeed Studio XIAO ESP32-C6 because this device offers both WiFi and Zigbee, and is widely available online.</p>
+<p>You can replace your original bridge device (the device that sits between the Little Printer and your router) with a small and affordable microcontroller.<br>I've choosen to use the <a href="https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/" target="_blank">Seeed Studio XIAO ESP32-C6</a> because this offers both WiFi and Zigbee on a single device and is widely available online.</p>
 <p>Personally, I got mine from <a href="https://www.tinytronics.nl/en/development-boards/microcontroller-boards/with-wi-fi/seeed-studio-xiao-esp32-c6" target="_blank">TinyTronics</a> (not sponsored).</p>
 
 
@@ -12,19 +12,23 @@
   <h2>Instructions</h2>
   <p>This page contains a tool to flash the latest firmware to your ESP32-C6 bridge device directly from your browser. This requires a browser with Web Serial support (Chrome or Edge).</p>
   <ol>
-    <li>Connect your ESP bridge to your computer via USB.</li>
+    <li>Connect your ESP32-C6 to your computer with a USB cable.</li>
     <li>Click the <strong>Install</strong> button below.</li>
-    <li>Select the correct serial port from the dialog and confirm.</li>
-    <li>Wait for the flash to complete, this takes about a minute.</li>
-    <li>With the bridge still connected via USB, click <strong>Configure Wi-Fi</strong> below and enter your network in the dialog. The bridge will restart and connect to this server.</li>
+    <li>Select the correct serial port from the dialog and confirm - in my case it shows up as <code>USB JTAG/serial debug unit (ttyACM0)</code></li>
+    <li>Click <code>Install Little Printer ESP Bridge</code> and <code>Install</code></li>
+    <li>Wait for the flash to complete, this takes just a few seconds.</li>
+    <li>After flashing a dialog lets you set your WiFi credentials.</li>
+    <li>Your new bridge is ready and you can close the dialog window.</li>
   </ol>
-  <p>Easiest way to test if everything worked is by putting your printer into pairing and see if it will connect:
+  <p>The best way to test if everything worked is by putting your printer into pairing mode and see if it will connect:
   <ol>
     <li>Power on your printer.</li>
     <li>Open the printer and press and hold the button in the back until the light on top turns off.</li>
     <li>Put the paper back in and close the printer. The light will now blink while it searches for a bridge.</li>
     <li>When the light turns solid, the printer has successfully connected to the bridge.</li>
     <li>Press the button on top to print your claim code.</li>
+    <li><a href="/claim" target="_self">Claim your printer</a> using the claim code</li>
+    <li>The light on the Printer should turn off after a few seconds, meaning it has successfully connected to the server.</li>
   </ol>
 
   </p>
@@ -39,23 +43,10 @@
 </p>
 
 <section>
-  <h2>Set Wi-Fi</h2>
-  <p>After flashing, keep the bridge connected via USB and set its Wi-Fi here.</p>
-  <p class="button-row">
-    <improv-wifi-serial-launch-button>
-      <span class="unsupported-message" slot="unsupported">
-        Your current browser does not support Web Serial. Please use Chrome or Edge.
-      </span>
-      <span slot="activate">Configure Wi-Fi</span>
-    </improv-wifi-serial-launch-button>
-  </p>
-</section>
-
-<section>
   <h2>Troubleshooting</h2>
   <ul>
     <li>If no serial port appears, install the <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank">CP210x USB driver</a> and try again.</li>
-    <li>On Linux, you may need to add yourself to the <code>dialout</code> group: <code>sudo usermod -a -G dialout $USER</code></li>
+    <li>On Linux, you may need to add yourself to the <code>dialout</code> group: <code>sudo usermod -a -G dialout $USER</code>, then log out and back in.</li>
     <li>Make sure no other application (e.g. a terminal) is using the serial port.</li>
   </ul>
 </section>
