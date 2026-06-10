@@ -29,14 +29,6 @@ All endpoints return HTML (Jinja2-rendered) unless noted otherwise.
 
 ---
 
-## Main / Dashboard
-
-| Method | Path | Access | Description |
-|--------|------|--------|-------------|
-| GET | `/` | Public | Landing page (guest) or dashboard with printer cards (user) |
-
----
-
 ## Printers
 
 | Method | Path | Access | Description |

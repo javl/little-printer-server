@@ -8,6 +8,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png">
   <link rel="manifest" href="/static/favicons/site.webmanifest">
+  <script>
+    // Apply saved theme before paint to avoid flash of wrong palette
+    (function(){ var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -87,11 +91,11 @@
     {% set path = request.url.path %}
     <nav class="lp-sidebar" id="sidebar">
       <div class="lp-sidebar__nav">
-        <a href="/" class="nav-item {% if path == '/' %}nav-item--active{% endif %}">
+        {# <a href="/" class="nav-item {% if path == '/' %}nav-item--active{% endif %}">
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M3 9.5 10 3l7 6.5M5 8.5V17h10V8.5"></path></svg>
           <span>Dashboard</span>
-        </a>
-        <a href="/printers" class="nav-item {% if path == '/printers' %}nav-item--active{% endif %}">
+        </a> #}
+        <a href="/printers" class="nav-item {% if path in ['/', '/printers'] %}nav-item--active{% endif %}">
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z"></path></svg>
           <span>Printers</span>
         </a>

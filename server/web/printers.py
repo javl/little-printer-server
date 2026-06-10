@@ -76,27 +76,28 @@ _PASSWORD_RECOVERY_BLOCKS = [
 router = APIRouter()
 
 
+# @router.get("/", response_class=HTMLResponse)
+# async def landing(request: Request, db: Session = Depends(get_db)):
+#     user = get_current_user(request, db)
+#     if user:
+#         printers = _get_owned_printers(user.id, db)
+#         pending_claims = _get_pending_claims(user.id, db)
+#         shared_keys = _get_shared_keys(user.id, db)
+#         publications = _get_subscribed_publications(user.id, db)
+#         online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
+#         online |= {k.printer.device_address for k in shared_keys if registry.device_is_online(k.printer.device_address)}
+#         return templates.TemplateResponse(request, "dashboard.html", {
+#             "user": user,
+#             "printers": printers,
+#             "pending_claims": pending_claims,
+#             "shared_keys": shared_keys,
+#             "publications": publications,
+#             "online": online,
+#         })
+#     return templates.TemplateResponse(request, "landing.html")
+
+
 @router.get("/", response_class=HTMLResponse)
-async def landing(request: Request, db: Session = Depends(get_db)):
-    user = get_current_user(request, db)
-    if user:
-        printers = _get_owned_printers(user.id, db)
-        pending_claims = _get_pending_claims(user.id, db)
-        shared_keys = _get_shared_keys(user.id, db)
-        publications = _get_subscribed_publications(user.id, db)
-        online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
-        online |= {k.printer.device_address for k in shared_keys if registry.device_is_online(k.printer.device_address)}
-        return templates.TemplateResponse(request, "dashboard.html", {
-            "user": user,
-            "printers": printers,
-            "pending_claims": pending_claims,
-            "shared_keys": shared_keys,
-            "publications": publications,
-            "online": online,
-        })
-    return templates.TemplateResponse(request, "landing.html")
-
-
 @router.get("/printers", response_class=HTMLResponse)
 async def printers_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)

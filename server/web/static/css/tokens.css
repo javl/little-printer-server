@@ -50,3 +50,21 @@
   --lp-content-px: 36px;
   --lp-content-py: 30px;
 }
+
+/* ── Dark theme overrides ────────────────────────────────
+   Toggled by .theme-toggle-btn via data-theme on <html>. */
+:root[data-theme="dark"] {
+  --lp-paper:   #15171B;
+  --lp-panel:   #1B1E24;
+  --lp-card:    #22262D;
+  --lp-ink:     #ECEDEF;
+  --lp-sub:     #9AA1AC;
+  --lp-faint:   #2E333B;
+  --lp-dot:     #4A515C;
+  --lp-blue:    #58a6d6;
+  --lp-danger:  #e06256;
+  --lp-success: #4caf6d;
+
+  --lp-shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+  --lp-shadow-row:  0 1px 2px rgba(0,0,0,.4);
+}
