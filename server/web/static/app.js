@@ -1,4 +1,5 @@
-// Dark mode toggle (currently no-op — design uses fixed light palette)
+// Dark mode toggle: flips data-theme on <html>, persisted in localStorage
+// (early-restore script in base.html <head> applies it before paint)
 (function() {
   var btns = document.querySelectorAll('.theme-toggle-btn');
   if (!btns.length) return;
