@@ -101,7 +101,8 @@ Returns `{"status": "sent"}` or `{"status": "failed-offline"}` (HTTP 504).
 No user login required — authenticate with the keys themselves. Target one or more
 printers with **print keys** (created per-printer from the printer detail page) and/or
 fan out to a publication's subscribers with a **publication key** (shown on the
-publication detail page). Provide `image` *or* `design_json`, not both.
+publication detail page). Provide **exactly one** content source: `design_json`,
+`image`, `image_b64`, or `image_url`.
 
 Content is rendered **once per target printer**, so `design_json` variables like
 `{printername}` resolve to each printer's own name.
@@ -129,8 +130,10 @@ curl -X POST http://localhost:8000/api/v1/print \
 | `print_keys` | at least one key | PrintKey secret(s); repeat for multiple printers |
 | `publication_keys` | (across both) | Publication key(s); each expands to all subscribers |
 | `username` | optional | Sender name; also fills the `{username}` variable |
-| `image` | one of | PNG/JPEG file to print |
-| `design_json` | one of | JSON array of design-tool blocks |
+| `design_json` | exactly one source | JSON array of design-tool blocks |
+| `image` | exactly one source | Uploaded PNG/JPEG file |
+| `image_b64` | exactly one source | Base64 image (optional `data:` prefix); max 10 MB |
+| `image_url` | exactly one source | http(s) URL the server fetches (public hosts only, no redirects, image only, max 10 MB) |
 
 `design_json` blocks: `text` (`text`, `fontFamily`, `fontSize`, `bold`, `align`,
 `layout`), `image` (`imageSrc` data URL), `border` (`thickness`, `stroke`). Text
