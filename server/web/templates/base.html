@@ -95,7 +95,7 @@
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M3 9.5 10 3l7 6.5M5 8.5V17h10V8.5"></path></svg>
           <span>Dashboard</span>
         </a> #}
-        {% if user.is_admin %}
+        {% if user and user.is_admin %}
         <a href="/admin" class="nav-item {% if path == '/admin' %}nav-item--active{% endif %}">
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z"></path></svg>
           <span>Admin</span>
