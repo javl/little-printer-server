@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from server.db import get_db
 from server.coding import claiming, image_encoding, encoders
-from server.models.hardware import Printer, ClaimCode, PrintKey, user_print_key
+from server.models.hardware import Bridge, Printer, ClaimCode, PrintKey, user_print_key
 from server.models.messages import Message
 from server.models.publications import Publication, PublicationSubscription
 from server.protocol import registry
