@@ -242,6 +242,9 @@ def _block_height(draw: ImageDraw.ImageDraw, block: dict) -> int:
         thickness = max(1, int(block.get('thickness', 1)))
         return thickness + PAD * 2
 
+    if btype == 'whitespace':
+        return max(1, int(block.get('height', 16)))
+
     return 0
 
 

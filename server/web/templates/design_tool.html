@@ -544,6 +544,7 @@
       <button class="add-btn" onclick="addTextBlock()">+ Text</button>
       <button class="add-btn" onclick="addImageBlock()">+ Image</button>
       <button class="add-btn" onclick="addBorderBlock()">+ Border</button>
+      <button class="add-btn" onclick="addWhitespaceBlock()">+ Space</button>
     </div>
   </div>
 
@@ -560,6 +561,7 @@
         <button class="preview-add-btn" onclick="addTextBlock()">+ Text</button>
         <button class="preview-add-btn" onclick="addImageBlock()">+ Image</button>
         <button class="preview-add-btn" onclick="addBorderBlock()">+ Border</button>
+        <button class="preview-add-btn" onclick="addWhitespaceBlock()">+ Space</button>
       </div>
     </div>
   </div>
@@ -695,6 +697,11 @@ function addBorderBlock() {
   refreshUI();
 }
 
+function addWhitespaceBlock() {
+  state.blocks.push({ id: state.nextId++, type: 'whitespace', height: 16 });
+  refreshUI();
+}
+
 function removeBlock(id) {
   state.blocks = state.blocks.filter(b => b.id !== id);
   refreshUI();
@@ -723,7 +730,7 @@ function renderBlockList() {
 function buildCard(block, idx, total) {
   const card = document.createElement('div');
   card.className = 'block-card';
-  card.draggable = true;
+  card.draggable = false;
 
   card.addEventListener('dragstart', e => {
     dragSrcIdx = idx;
@@ -749,6 +756,7 @@ function buildCard(block, idx, total) {
     refreshUI();
   });
   card.addEventListener('dragend', () => {
+    card.draggable = false;
     dragSrcIdx = null;
     document.querySelectorAll('.block-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
   });
@@ -761,6 +769,10 @@ function buildCard(block, idx, total) {
   handle.className = 'drag-handle';
   handle.textContent = '⠿';
   handle.title = 'Drag to reorder';
+  handle.addEventListener('mousedown', () => {
+    card.draggable = true;
+    document.addEventListener('mouseup', () => { card.draggable = false; }, { once: true, capture: true });
+  });
   const lbl = document.createElement('span');
   lbl.className = 'block-type-label';
   lbl.textContent = block.type.toUpperCase();
@@ -772,6 +784,7 @@ function buildCard(block, idx, total) {
   body.className = 'block-body';
   if (block.type === 'text') buildTextBody(body, block);
   else if (block.type === 'image') buildImageBody(body, block);
+  else if (block.type === 'whitespace') buildWhitespaceBody(body, block);
   else buildBorderBody(body, block);
   card.appendChild(body);
   return card;
@@ -965,6 +978,28 @@ function buildBorderBody(body, block) {
   body.appendChild(row);
 }
 
+function buildWhitespaceBody(body, block) {
+  const row = document.createElement('div');
+  row.className = 'text-controls';
+  const lbl = document.createElement('label');
+  lbl.className = 'ctrl-label size-ctrl-label';
+  lbl.textContent = 'Height ';
+  const slider = document.createElement('input');
+  slider.type = 'range'; slider.min = 1; slider.max = 100; slider.value = block.height;
+  slider.className = 'size-slider';
+  const val = document.createElement('span');
+  val.className = 'size-val';
+  val.textContent = block.height + 'px';
+  slider.oninput = () => {
+    val.textContent = slider.value + 'px';
+    patchBlock(block.id, { height: +slider.value });
+    renderPreview();
+  };
+  lbl.append(slider, val);
+  row.appendChild(lbl);
+  body.appendChild(row);
+}
+
 function scaleImageToReceiptWidth(img) {
   const h = Math.round(img.naturalHeight * PRINT_WIDTH / img.naturalWidth);
   const c = document.createElement('canvas');
@@ -1065,6 +1100,7 @@ function blockHeight(ctx, block) {
   }
   if (block.type === 'image' && block.imageEl) return Math.round(block.imageEl.naturalHeight * PRINT_WIDTH / block.imageEl.naturalWidth);
   if (block.type === 'border') return block.thickness + PAD * 2;
+  if (block.type === 'whitespace') return block.height || 16;
   return 0;
 }
 
@@ -1251,6 +1287,7 @@ function _blocksForBackend(blocks) {
       if (b.type === 'text')   return { type: 'text', text: b.text, fontName: b.fontName, fontFamily: b.fontFamily || 'sans-serif', fontSize: b.fontSize, bold: b.bold, rtl: !!b.rtl, align: b.align, layout: b.layout };
       if (b.type === 'image')  return { type: 'image', imageSrc: b.imageSrc };
       if (b.type === 'border') return { type: 'border', thickness: b.thickness, stroke: b.stroke };
+      if (b.type === 'whitespace') return { type: 'whitespace', height: b.height };
       return b;
     });
 }
@@ -1278,6 +1315,7 @@ function _blocksForBackend(blocks) {
     if(b.type==='text') return {type:'text',text:b.text,fontName:b.fontName,fontFamily:b.fontFamily,fontSize:b.fontSize,bold:b.bold,rtl:!!b.rtl,align:b.align,layout:b.layout};
     if(b.type==='image') return {type:'image',imageSrc:b.imageSrc};
     if(b.type==='border') return {type:'border',thickness:b.thickness,stroke:b.stroke};
+    if(b.type==='whitespace') return {type:'whitespace',height:b.height};
     return b;
   });
 }

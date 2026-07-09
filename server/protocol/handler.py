@@ -132,10 +132,16 @@ async def _handle_join_request(
     bridge.mark_alive(msg.device_address)
     _phone_home(db, msg.device_address, msg.device_address, printer_type=msg.printer_type)
 
-    claim = db.query(ClaimCode).filter_by(hardware_xor=msg.hardware_xor).first()
-    if claim is None:
+    printer = db.query(Printer).filter_by(device_address=msg.device_address).first()
+    if printer is None or printer.used_claim_code is None:
         registry.mark_pending_key(msg.device_address, bridge.address)
         logger.info("Printer %s joined but no claim code found", msg.device_address)
+        return
+
+    claim = db.query(ClaimCode).filter_by(claim_code=printer.used_claim_code).first()
+    if claim is None:
+        registry.mark_pending_key(msg.device_address, bridge.address)
+        logger.info("Printer %s has used_claim_code but no matching ClaimCode record", msg.device_address)
         return
 
     registry.clear_pending_key(msg.device_address)
