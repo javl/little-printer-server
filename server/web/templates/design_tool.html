@@ -10,10 +10,16 @@
     @font-face { font-family: 'Playfair Display'; font-weight: 700; src: url('/fonts/PlayfairDisplay-Bold.woff')     format('woff'); }
     @font-face { font-family: 'JetBrains Mono';   font-weight: 400; src: url('/fonts/JetBrainsMono-Regular.woff')   format('woff'); }
     @font-face { font-family: 'JetBrains Mono';   font-weight: 700; src: url('/fonts/JetBrainsMono-Bold.woff')      format('woff'); }
+
     @font-face { font-family: 'Noto Sans Arabic'; font-weight: 400; src: url('/fonts/NotoSansArabic-Regular.ttf')   format('truetype'); }
     @font-face { font-family: 'Noto Sans Arabic'; font-weight: 700; src: url('/fonts/NotoSansArabic-Bold.ttf')      format('truetype'); }
     @font-face { font-family: 'Noto Sans Hebrew'; font-weight: 400; src: url('/fonts/NotoSansHebrew-Regular.ttf')   format('truetype'); }
     @font-face { font-family: 'Noto Sans Hebrew'; font-weight: 700; src: url('/fonts/NotoSansHebrew-Bold.ttf')      format('truetype'); }
+
+    @font-face { font-family: 'Noto Sans JP';     font-weight: 400; src: url('/fonts/NotoSansJP-Regular.woff2')    format('woff2'); }
+    @font-face { font-family: 'Noto Sans JP';     font-weight: 700; src: url('/fonts/NotoSansJP-Bold.woff2')       format('woff2'); }
+    @font-face { font-family: 'Noto Sans SC';     font-weight: 400; src: url('/fonts/NotoSansSC-Regular.woff2')    format('woff2'); }
+    @font-face { font-family: 'Noto Sans SC';     font-weight: 700; src: url('/fonts/NotoSansSC-Bold.woff2')       format('woff2'); }
 
   /* ── Designer toolbar ── */
   #designer-toolbar {
@@ -596,6 +602,8 @@ const FONT_OPTIONS = [
   { key: 'roboto',       label: 'Roboto',           cssFamily: 'Roboto, sans-serif' },
   { key: 'playfair',     label: 'Playfair Display', cssFamily: '"Playfair Display", serif' },
   { key: 'jetbrains',    label: 'JetBrains Mono',   cssFamily: '"JetBrains Mono", monospace' },
+  { key: 'notojp',       label: 'Japanese (日本語)', cssFamily: '"Noto Sans JP", sans-serif' },
+  { key: 'notosc',       label: 'Chinese (中文)',    cssFamily: '"Noto Sans SC", sans-serif' },
 ];
 
 function blockCssFamily(block) {
@@ -604,6 +612,14 @@ function blockCssFamily(block) {
   // Latin fonts lack Arabic/Hebrew glyphs; add bundled RTL faces as fallback so
   // the canvas preview matches the backend renderer.
   return block.rtl ? `${base}, "Noto Sans Arabic", "Noto Sans Hebrew"` : base;
+}
+
+// CJK woff2 faces are large and lazy-loaded; canvas silently falls back
+// until they arrive. Load the needed weight, then re-render when ready.
+function ensureFontLoaded(fontName, bold, cb) {
+  const opt = FONT_OPTIONS.find(f => f.key === fontName);
+  const fam = opt ? opt.cssFamily : 'sans-serif';
+  document.fonts.load(`${bold ? 700 : 400} 16px ${fam}`).then(cb).catch(cb);
 }
 
 // ── State ──────────────────────────────────────────────────────────────────
@@ -801,7 +817,7 @@ function buildTextBody(body, block) {
     o.style.fontFamily = f.cssFamily;
     familySel.appendChild(o);
   });
-  familySel.onchange = () => { patchBlock(block.id, { fontName: familySel.value }); refreshUI(); };
+  familySel.onchange = () => { patchBlock(block.id, { fontName: familySel.value }); refreshUI(); ensureFontLoaded(familySel.value, block.bold, refreshUI); };
   familyLbl.appendChild(familySel);
   const boldLbl = document.createElement('label');
   boldLbl.className = 'ctrl-label';
@@ -809,7 +825,7 @@ function buildTextBody(body, block) {
   const boldCb = document.createElement('input');
   boldCb.type = 'checkbox';
   boldCb.checked = block.bold;
-  boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); };
+  boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); ensureFontLoaded(block.fontName, boldCb.checked, refreshUI); };
   boldLbl.append(boldCb, ' Bold');
   const rtlLbl = document.createElement('label');
   rtlLbl.className = 'ctrl-label';
@@ -1339,7 +1355,10 @@ async function applyJsonToState(raw) {
     } else {block.imageEl=null;}
     return block;
   }));
-  state.blocks=loaded; refreshUI(); return true;
+  state.blocks=loaded; refreshUI();
+  // Ensure lazy CJK faces load for restored text blocks, then re-render.
+  loaded.filter(b=>b.type==='text').forEach(b=>ensureFontLoaded(b.fontName, b.bold, refreshUI));
+  return true;
 }
 
 let jsonDebounceTimer;
