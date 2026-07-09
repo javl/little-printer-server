@@ -133,7 +133,8 @@ async def admin_page(request: Request, db: Session = Depends(get_db)):
     bridges_online = {b.bridge_address for b in bridges if registry.get(b.bridge_address) is not None}
     return templates.TemplateResponse(request, "admin.html", {
         "user": user,
-        "num_users": len(db.query(User).all()),
+        # "num_users": len(db.query(User).all()),
+        "users": db.query(User).order_by(User.created.desc(), User.id.desc()).all(),
         "printers": printers,
         "bridges": bridges,
         "printers_online": printers_online,

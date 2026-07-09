@@ -9,7 +9,7 @@
   <tbody>
     <tr>
       <th>Total users</th>
-      <td>{{ num_users }}</td>
+      <td>{{ users | length }}</td>
     </tr>
     <tr>
       <th>Total printers</th>
@@ -29,6 +29,44 @@
     </tr>
   </tbody>
 </table>
+
+<h2>Bridges</h2>
+{% if bridges %}
+<table class="message-table bridge-db-table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Bridge address</th>
+      <th>Status</th>
+      <th>Created</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for bridge in bridges %}
+    {% set is_online = bridge.bridge_address in bridges_online %}
+    <tr>
+      <td>{{ bridge.id }}</td>
+      <td><code>{{ bridge.bridge_address }}</code></td>
+      <td>
+        <span class="status {{ 'online' if is_online else 'offline' }}">
+          {{ 'Online' if is_online else 'Offline' }}
+        </span>
+      </td>
+      <td>{{ bridge.created.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td>
+        <form method="post" action="/admin/bridges/{{ bridge.id }}/delete"
+              onsubmit="return confirm('Delete bridge {{ bridge.bridge_address }}? This cannot be undone.')">
+          <button type="submit" class="btn btn-danger btn-small">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No bridges found in the database.</p>
+{% endif %}
 
 <h2>Printers</h2>
 {% if printers %}
@@ -91,41 +129,28 @@
 <p>No printers found in the database.</p>
 {% endif %}
 
-<h2>Bridges</h2>
-{% if bridges %}
-<table class="message-table bridge-db-table">
+<h2>Users</h2>
+{% if users %}
+<table class="message-table user-db-table">
   <thead>
     <tr>
       <th>ID</th>
-      <th>Bridge address</th>
-      <th>Status</th>
+      <th>Username</th>
       <th>Created</th>
       <th></th>
     </tr>
   </thead>
   <tbody>
-  {% for bridge in bridges %}
-    {% set is_online = bridge.bridge_address in bridges_online %}
+  {% for user in users %}
     <tr>
-      <td>{{ bridge.id }}</td>
-      <td><code>{{ bridge.bridge_address }}</code></td>
-      <td>
-        <span class="status {{ 'online' if is_online else 'offline' }}">
-          {{ 'Online' if is_online else 'Offline' }}
-        </span>
-      </td>
-      <td>{{ bridge.created.strftime("%Y-%m-%d %H:%M") }}</td>
-      <td>
-        <form method="post" action="/admin/bridges/{{ bridge.id }}/delete"
-              onsubmit="return confirm('Delete bridge {{ bridge.bridge_address }}? This cannot be undone.')">
-          <button type="submit" class="btn btn-danger btn-small">Delete</button>
-        </form>
-      </td>
+      <td>{{ user.id }}</td>
+      <td><code>{{ user.username }}</code></td>
+      <td>{{ user.created.strftime("%Y-%m-%d %H:%M") }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p>No bridges found in the database.</p>
+<p>No users found in the database.</p>
 {% endif %}
 {% endblock %}
