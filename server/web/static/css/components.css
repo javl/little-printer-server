@@ -21,7 +21,10 @@
   background: var(--lp-blue);
   color: #fff;
 }
-.nav-item:not(.nav-item--active) svg { opacity: 0.75; }
+.nav-item--active img {
+filter: invert(100%);
+}
+/* .nav-item:not(.nav-item--active) img { opacity: 0.75; } */
 
 /* ── Buttons ──────────────────────────────────────────── */
 
@@ -777,6 +780,9 @@ section h2 { margin-top: 0; }
 :root[data-theme="dark"] .callout-warning {
   background: #2a2410;
   color: var(--lp-ink);
+}
+:root[data-theme="dark"] .icon {
+  filter: invert(100%);
 }
 
 /* ── Hero ─────────────────────────────────────────────── */

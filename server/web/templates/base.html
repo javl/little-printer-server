@@ -19,36 +19,10 @@
   <link rel="stylesheet" href="/static/css/layout.css?v={{ css_version }}">
   <link rel="stylesheet" href="/static/css/components.css?v={{ css_version }}">
   <link rel="stylesheet" href="/static/css/utilities.css?v={{ css_version }}">
+
   {% block extra_styles %}{% endblock %}
   <script src="/static/app.js" defer></script>
 </head>
-
-{#— Icon macro — #}
-{% macro icon(name, size=17, stroke=1.7) %}
-{% set paths = {
-  'home':    'M3 9.5 10 3l7 6.5M5 8.5V17h10V8.5',
-  'printer': 'M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z',
-  'list':    'M7 5h10M7 10h10M7 15h10M3.2 5h.01M3.2 10h.01M3.2 15h.01',
-  'pencil':  'M13.5 3.5l3 3L7 16l-3.5.5L4 13zM12 5l3 3',
-  'book':    'M4 4h7a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H4zM16 4h-1a2 2 0 0 0-2 2v9a2 2 0 0 1 2-2h1z',
-  'code':    'M7 6l-4 4 4 4M13 6l4 4-4 4',
-  'gear':    'M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4',
-  'chip':    'M6 6h8v8H6zM8.5 8.5h3v3h-3zM8 3v2M12 3v2M8 15v2M12 15v2M3 8h2M3 12h2M15 8h2M15 12h2',
-  'info':    'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 9v4.5M10 6.6h.01',
-  'shield':  'M10 3l6 2.2V10c0 4-2.7 6-6 7-3.3-1-6-3-6-7V5.2z',
-  'key':     'M12.5 4a3.5 3.5 0 1 0-3.2 4.9L4 14.2V17h2.8l.6-.6.7-1.4 1.5-.2.2-1.5 1.4-.2A3.5 3.5 0 0 0 12.5 4z',
-  'plus':    'M10 4v12M4 10h12',
-  'moon':    'M16 11.5A6 6 0 1 1 8.5 4 4.8 4.8 0 0 0 16 11.5z',
-  'menu':    'M3 5h14M3 10h14M3 15h14',
-  'rss':     'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16',
-  'heart':   'M10 16.5C3.5 12 3 8.5 3 7a3.2 3.2 0 0 1 6-1.3A3.2 3.2 0 0 1 15 7c0 1.5-.5 5-5 9.5z',
-  'coffee':  'M4 8h10v4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM14 9h1.5a1.5 1.5 0 0 1 0 3H14M5 5V3.5M8 5V3.5M11 5V3.5',
-  'github':  'M8 16c-3 1-3-1.5-4.2-2M12 17.5v-2.2c0-.7.3-1.2.7-1.6-2.4-.3-4.9-1.2-4.9-5.1 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.5 0 0 .8-.2 2.8.8a8.8 8.8 0 0 1 4.6 0c2-1 2.8-.8 2.8-.8.5 1.2.2 2.2.1 2.5.6.7 1 1.6 1 2.7 0 3.9-2.5 4.8-4.9 5.1.4.4.7.9.7 1.6v2.2'
-} %}
-<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 20 20" fill="none"
-     stroke="currentColor" stroke-width="{{ stroke }}" stroke-linecap="round" stroke-linejoin="round"
-     aria-hidden="true" style="display:block;flex:none"><path d="{{ paths.get(name, '') }}"/></svg>
-{% endmacro %}
 
 {#— Printer face SVG —#}
 {% macro printer_face(size=26) %}
@@ -61,7 +35,7 @@
   <header class="lp-header">
     <div class="lp-header__left">
       <button class="lp-hamburger" id="nav-hamburger" aria-label="Open menu" aria-expanded="false">
-        {{ icon('menu', 22, 2) }}
+        <img src="/static/icons/menu.svg" width="22" height="22" alt="Menux">
       </button>
       <a href="/" style="display:inline-flex;align-items:center;color:var(--lp-ink);text-decoration:none">
         {{ printer_face(26) }}
@@ -77,77 +51,74 @@
       <a href="/login/register" class="lp-signout">Register</a>
       {% endif %}
       <button class="lp-theme-btn theme-toggle-btn" aria-label="Toggle dark mode">
-        {{ icon('moon', 17) }}
+        <img class="icon" src="/static/icons/sun-moon.svg" width="20" height="20" alt="Toggle dark mode">
       </button>
     </div>
   </header>
 
   {# ── BODY ─────────────────────────────────────────────────── #}
   <div class="lp-body">
-
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
     {# ── SIDEBAR ──────────────────────────────────────────── #}
     {% set path = request.url.path %}
     <nav class="lp-sidebar" id="sidebar">
       <div class="lp-sidebar__nav">
-        {# <a href="/" class="nav-item {% if path == '/' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M3 9.5 10 3l7 6.5M5 8.5V17h10V8.5"></path></svg>
-          <span>Dashboard</span>
-        </a> #}
         {% if user and user.is_admin %}
         <a href="/admin" class="nav-item {% if path == '/admin' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z"></path></svg>
-          <span>Admin</span>
+          <img class="icon" src="/static/icons/gauge.svg">
+          <span>Admin Dashboard</span>
         </a>
         {% endif %}
         <a href="/printers" class="nav-item {% if path in ['/', '/printers'] %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2M6 12h8v5H6z"></path></svg>
+          <img class="icon" src="/static/icons/printer.svg">
           <span>Printers</span>
         </a>
         <a href="/design" class="nav-item {% if path == '/design' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M13.5 3.5l3 3L7 16l-3.5.5L4 13zM12 5l3 3"></path></svg>
+          <img class="icon" src="/static/icons/receipt-text.svg">
           <span>Receipt Designer</span>
         </a>
         <a href="/publications" class="nav-item {% if path == '/publications' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M4 4h7a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H4zM16 4h-1a2 2 0 0 0-2 2v9a2 2 0 0 1 2-2h1z"></path></svg>
+          <img class="icon" src="/static/icons/book-open-text.svg">
           <span>Publications</span>
         </a>
         <a href="/api-info" class="nav-item {% if path == '/api-info' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4"></path></svg>
+          <img class="icon" src="/static/icons/code.svg">
           <span>API Info</span>
         </a>
         <a href="/settings" class="nav-item {% if path == '/settings' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"></path></svg>
+          <img class="icon" src="/static/icons/settings.svg">
           <span>Settings</span>
         </a>
         <a href="/raspberry-pi-bridge" class="mt-3 nav-item {% if path == '/raspberry-pi-bridge' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 6h8v8H6zM8.5 8.5h3v3h-3zM8 3v2M12 3v2M8 15v2M12 15v2M3 8h2M3 12h2M15 8h2M15 12h2"></path></svg>
+          <img class="icon" src="/static/icons/hard-drive.svg">
           <span>RPi Bridge</span>
         </a>
         <a href="/esp-bridge" class="nav-item {% if path == '/esp-bridge' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M6 6h8v8H6zM8.5 8.5h3v3h-3zM8 3v2M12 3v2M8 15v2M12 15v2M3 8h2M3 12h2M15 8h2M15 12h2"></path></svg>
+          <img class="icon" src="/static/icons/cpu.svg">
           <span>ESP Bridge</span>
         </a>
         <a href="/about" class="mt-3 nav-item {% if path == '/about' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 9v4.5M10 6.6h.01"></path></svg>
+          <img class="icon" src="/static/icons/info.svg">
           <span>About</span>
         </a>
         <a href="/privacy" class="nav-item {% if path == '/privacy' %}nav-item--active{% endif %}">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none"><path d="M10 3l6 2.2V10c0 4-2.7 6-6 7-3.3-1-6-3-6-7V5.2z"></path></svg>
+          <img class="icon" src="/static/icons/hat-glasses.svg">
           <span>Privacy</span>
         </a>
       </div>
       <div class="lp-sidebar__footer">
         <div class="lp-footer-links">
           <a href="https://github.com/sponsors/javl" target="_blank" rel="noopener" class="lp-footer-link">
-            {{ icon('github', 14, 1.7) }}<span>Sponsor on GitHub</span>
+            <img class="icon" src="/static/icons/github.svg">
+            <span>Sponsor on GitHub</span>
           </a>
           <a href="https://www.buymeacoffee.com/javl" target="_blank" rel="noopener" class="lp-footer-link">
-            {{ icon('coffee', 14, 1.7) }}<span>Buy me a coffee</span>
+            <img class="icon" src="/static/icons/coffee.svg">
+            <span>Buy me a coffee</span>
           </a>
         </div>
-        <span class="lp-footer-version">v1.2.2</span>
+        <span class="lp-footer-version">v1.2.3</span>
       </div>
     </nav>
 
@@ -168,13 +139,13 @@
   <nav class="lp-bottom-nav">
     {% set path = request.url.path %}
     {% for item in [
-      {'url': '/',         'icon': 'home',    'active': path == '/'},
+      {'url': '/',         'icon': 'house',    'active': path == '/'},
       {'url': '/printers', 'icon': 'printer', 'active': path.startswith('/printers') or path.startswith('/printer/')},
-      {'url': '/design',   'icon': 'pencil',  'active': path.startswith('/design')},
-      {'url': '/settings', 'icon': 'gear',    'active': path.startswith('/settings')},
+      {'url': '/design',   'icon': 'receipt-text',  'active': path.startswith('/design')},
+      {'url': '/settings', 'icon': 'settings',    'active': path.startswith('/settings')},
     ] %}
     <a href="{{ item.url }}" class="lp-bottom-nav__item{% if item.active %} active{% endif %}">
-      {{ icon(item.icon, 20, 1.6 if not item.active else 2) }}
+      <img class="icon {{'active' if item.active else ''}}" src="/static/icons/{{ item.icon }}.svg" width="20" height="20" alt="{{ item.icon }}">
       <span class="lp-bottom-nav__dot"></span>
     </a>
     {% endfor %}
