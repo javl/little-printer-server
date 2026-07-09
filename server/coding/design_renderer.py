@@ -12,9 +12,13 @@ import math
 import os
 from typing import Any, Optional, Union
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 logger = logging.getLogger(__name__)
+
+# RTL text needs Pillow built with libraqm; only pass an explicit `direction`
+# to PIL when it is available, otherwise fall back to default (LTR) rendering.
+_HAS_RAQM = features.check('raqm')
 
 PRINT_WIDTH = 384
 PAD = 8
@@ -50,7 +54,21 @@ _BUNDLED_FONTS: dict[tuple[str, bool], str] = {
     ('playfair',     True):  'PlayfairDisplay-Bold.woff',
     ('jetbrains',    False): 'JetBrainsMono-Regular.woff',
     ('jetbrains',    True):  'JetBrainsMono-Bold.woff',
+    # RTL scripts: the Latin fonts above have no Arabic/Hebrew glyphs, and PIL
+    # does no automatic font fallback, so an RTL block is rendered with these.
+    ('__rtl_arabic__', False): 'NotoSansArabic-Regular.ttf',
+    ('__rtl_arabic__', True):  'NotoSansArabic-Bold.ttf',
+    ('__rtl_hebrew__', False): 'NotoSansHebrew-Regular.ttf',
+    ('__rtl_hebrew__', True):  'NotoSansHebrew-Bold.ttf',
 }
+
+
+def _rtl_font_name(text: str) -> str:
+    """Pick a bundled RTL font key by script (Hebrew if any Hebrew chars, else Arabic)."""
+    for ch in text:
+        if '֐' <= ch <= '׿' or 'יִ' <= ch <= 'ﭏ':
+            return '__rtl_hebrew__'
+    return '__rtl_arabic__'
 
 _font_cache: dict[tuple[str, int, bool], Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]] = {}
 _warned_fallback = False
@@ -111,11 +129,18 @@ def _get_font(family: str, size: int, bold: bool = False, font_name: Optional[st
     return font
 
 
-def _text_width(draw: ImageDraw.ImageDraw, text: str, font: Any) -> float:
-    return draw.textlength(text, font=font)
+def _dir_kwargs(direction: Optional[str]) -> dict:
+    """Only forward `direction` to PIL when raqm is present and RTL is wanted."""
+    if direction == 'rtl' and _HAS_RAQM:
+        return {'direction': 'rtl'}
+    return {}
 
 
-def _wrap_words(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int) -> list[str]:
+def _text_width(draw: ImageDraw.ImageDraw, text: str, font: Any, direction: Optional[str] = None) -> float:
+    return draw.textlength(text, font=font, **_dir_kwargs(direction))
+
+
+def _wrap_words(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int, direction: Optional[str] = None) -> list[str]:
     lines: list[str] = []
     for raw in text.split('\n'):
         if not raw:
@@ -125,7 +150,7 @@ def _wrap_words(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int)
         line = ''
         for word in words:
             test = (line + ' ' + word) if line else word
-            if line and _text_width(draw, test, font) > max_width:
+            if line and _text_width(draw, test, font, direction) > max_width:
                 lines.append(line)
                 line = word
             else:
@@ -134,7 +159,7 @@ def _wrap_words(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int)
     return lines
 
 
-def _wrap_chars(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int) -> list[str]:
+def _wrap_chars(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int, direction: Optional[str] = None) -> list[str]:
     lines: list[str] = []
     for raw in text.split('\n'):
         if not raw:
@@ -143,7 +168,7 @@ def _wrap_chars(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int)
         line = ''
         for ch in raw:
             test = line + ch
-            if line and _text_width(draw, test, font) > max_width:
+            if line and _text_width(draw, test, font, direction) > max_width:
                 lines.append(line)
                 line = ch
             else:
@@ -153,14 +178,14 @@ def _wrap_chars(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int)
     return lines
 
 
-def _fill_font_size(draw: ImageDraw.ImageDraw, text: str, family: str, bold: bool, max_width: int, font_name: Optional[str] = None) -> int:
+def _fill_font_size(draw: ImageDraw.ImageDraw, text: str, family: str, bold: bool, max_width: int, font_name: Optional[str] = None, direction: Optional[str] = None) -> int:
     if not text.strip():
         return 24
     lo, hi = 1, 800
     while lo < hi - 1:
         mid = (lo + hi) // 2
         font = _get_font(family, mid, bold, font_name=font_name)
-        if _text_width(draw, text, font) <= max_width:
+        if _text_width(draw, text, font, direction) <= max_width:
             lo = mid
         else:
             hi = mid
@@ -180,27 +205,30 @@ def _block_height(draw: ImageDraw.ImageDraw, block: dict) -> int:
         size = max(1, int(block.get('fontSize', 24)))
         bold = bool(block.get('bold', False))
         layout = block.get('layout', 'word')
+        direction = 'rtl' if block.get('rtl') else None
+        if direction == 'rtl':
+            font_name = _rtl_font_name(text)
         line_h = size * 1.25
 
         if layout == 'single':
             return math.ceil(line_h + PAD * 2)
         if layout == 'char':
             font = _get_font(family, size, bold, font_name=font_name)
-            lines = _wrap_chars(draw, text, font, max_w)
+            lines = _wrap_chars(draw, text, font, max_w, direction)
             return math.ceil(len(lines) * line_h + PAD * 2)
         if layout == 'fill':
-            fs = _fill_font_size(draw, text, family, bold, max_w, font_name=font_name)
+            fs = _fill_font_size(draw, text, family, bold, max_w, font_name=font_name, direction=direction)
             return fs + PAD * 2
         if layout == 'fill-word':
             words = text.strip().split()
             total = PAD * 2 - FILL_GAP
             for word in words:
-                fs = _fill_font_size(draw, word, family, bold, max_w, font_name=font_name)
+                fs = _fill_font_size(draw, word, family, bold, max_w, font_name=font_name, direction=direction)
                 total += fs + FILL_GAP
             return total
         # default: 'word'
         font = _get_font(family, size, bold, font_name=font_name)
-        lines = _wrap_words(draw, text, font, max_w)
+        lines = _wrap_words(draw, text, font, max_w, direction)
         return math.ceil(len(lines) * line_h + PAD * 2)
 
     if btype == 'image':
@@ -293,6 +321,10 @@ def render_blocks(blocks: list[dict], username: str ="", display_name: str = "",
             bold = bool(block.get('bold', False))
             align = block.get('align', 'left')
             layout = block.get('layout', 'word')
+            direction = 'rtl' if block.get('rtl') else None
+            if direction == 'rtl':
+                font_name = _rtl_font_name(text)
+            dkw = _dir_kwargs(direction)
             max_w = PRINT_WIDTH - PAD * 2
             line_h = size * 1.25
             font = _get_font(family, size, bold, font_name=font_name)
@@ -306,23 +338,25 @@ def render_blocks(blocks: list[dict], username: str ="", display_name: str = "",
 
             def _draw_lines(lines: list[str], fnt: Any, ty: int = y) -> None:
                 for i, line in enumerate(lines):
-                    draw.text((tx, ty + PAD + i * line_h), line, fill=(0, 0, 0, 255), font=fnt, anchor=anchor)
+                    draw.text((tx, ty + PAD + i * line_h), line, fill=(0, 0, 0, 255), font=fnt, anchor=anchor, **dkw)
 
             if layout == 'single':
-                draw.text((tx, y + PAD), text, fill=(0, 0, 0, 255), font=font, anchor=anchor)
+                draw.text((tx, y + PAD), text, fill=(0, 0, 0, 255), font=font, anchor=anchor, **dkw)
             elif layout == 'char':
-                _draw_lines(_wrap_chars(draw, text, font, max_w), font)
+                _draw_lines(_wrap_chars(draw, text, font, max_w, direction), font)
             elif layout == 'fill':
-                fs = _fill_font_size(draw, text, family, bold, max_w, font_name=font_name)
-                draw.text((tx, y + PAD), text, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold, font_name=font_name), anchor=anchor)
+                fs = _fill_font_size(draw, text, family, bold, max_w, font_name=font_name, direction=direction)
+                draw.text((tx, y + PAD), text, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold, font_name=font_name), anchor=anchor, **dkw)
             elif layout == 'fill-word':
+                # RTL: hang words from the right edge instead of the left.
+                wx, wanchor = (PRINT_WIDTH - PAD, 'rt') if direction == 'rtl' else (PAD, 'lt')
                 wy = float(y + PAD)
                 for word in text.strip().split():
-                    fs = _fill_font_size(draw, word, family, bold, max_w, font_name=font_name)
-                    draw.text((PAD, wy), word, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold, font_name=font_name), anchor='lt')
+                    fs = _fill_font_size(draw, word, family, bold, max_w, font_name=font_name, direction=direction)
+                    draw.text((wx, wy), word, fill=(0, 0, 0, 255), font=_get_font(family, fs, bold, font_name=font_name), anchor=wanchor, **dkw)
                     wy += fs + FILL_GAP
             else:  # 'word' (default)
-                _draw_lines(_wrap_words(draw, text, font, max_w), font)
+                _draw_lines(_wrap_words(draw, text, font, max_w, direction), font)
 
         elif btype == 'image':
             img = block.get('_image')

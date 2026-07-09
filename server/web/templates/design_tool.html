@@ -10,6 +10,10 @@
     @font-face { font-family: 'Playfair Display'; font-weight: 700; src: url('/fonts/PlayfairDisplay-Bold.woff')     format('woff'); }
     @font-face { font-family: 'JetBrains Mono';   font-weight: 400; src: url('/fonts/JetBrainsMono-Regular.woff')   format('woff'); }
     @font-face { font-family: 'JetBrains Mono';   font-weight: 700; src: url('/fonts/JetBrainsMono-Bold.woff')      format('woff'); }
+    @font-face { font-family: 'Noto Sans Arabic'; font-weight: 400; src: url('/fonts/NotoSansArabic-Regular.ttf')   format('truetype'); }
+    @font-face { font-family: 'Noto Sans Arabic'; font-weight: 700; src: url('/fonts/NotoSansArabic-Bold.ttf')      format('truetype'); }
+    @font-face { font-family: 'Noto Sans Hebrew'; font-weight: 400; src: url('/fonts/NotoSansHebrew-Regular.ttf')   format('truetype'); }
+    @font-face { font-family: 'Noto Sans Hebrew'; font-weight: 700; src: url('/fonts/NotoSansHebrew-Bold.ttf')      format('truetype'); }
 
   /* ── Designer toolbar ── */
   #designer-toolbar {
@@ -569,7 +573,7 @@
       <button class="json-panel-btn" onclick="toggleJsonPanel()">‹</button>
     </div>
     <div id="json-textarea-wrap">
-      <div id="json-token-warning" style="display:none">Use Copy button to export JSON with image data.</div>
+      <div id="json-token-warning" style="display:none">Use Copy button above to export JSON with image data included.</div>
       <textarea id="json-textarea" spellcheck="false" oninput="onJsonInput()"></textarea>
     </div>
   </div>
@@ -596,7 +600,10 @@ const FONT_OPTIONS = [
 
 function blockCssFamily(block) {
   const opt = FONT_OPTIONS.find(f => f.key === block.fontName);
-  return opt ? opt.cssFamily : (block.fontFamily || 'sans-serif');
+  const base = opt ? opt.cssFamily : (block.fontFamily || 'sans-serif');
+  // Latin fonts lack Arabic/Hebrew glyphs; add bundled RTL faces as fallback so
+  // the canvas preview matches the backend renderer.
+  return block.rtl ? `${base}, "Noto Sans Arabic", "Noto Sans Hebrew"` : base;
 }
 
 // ── State ──────────────────────────────────────────────────────────────────
@@ -655,6 +662,7 @@ function addTextBlock() {
     fontName: 'roboto',
     fontSize: 24,
     bold: false,
+    rtl: false,
     align: 'left',
     layout: 'word',
   });
@@ -803,7 +811,27 @@ function buildTextBody(body, block) {
   boldCb.checked = block.bold;
   boldCb.onchange = () => { patchBlock(block.id, { bold: boldCb.checked }); refreshUI(); };
   boldLbl.append(boldCb, ' Bold');
-  fontRow.append(familyLbl, boldLbl);
+  const rtlLbl = document.createElement('label');
+  rtlLbl.className = 'ctrl-label';
+  rtlLbl.style.flexShrink = '0';
+  rtlLbl.title = 'Right-to-left text (Arabic, Hebrew…)';
+  const rtlCb = document.createElement('input');
+  rtlCb.type = 'checkbox';
+  rtlCb.checked = !!block.rtl;
+  rtlCb.onchange = () => {
+    patchBlock(block.id, { rtl: rtlCb.checked });
+    refreshUI();
+    if (rtlCb.checked) {
+      // Bundled RTL faces are lazy-loaded; re-render once they arrive.
+      const w = block.bold ? 700 : 400;
+      Promise.all([
+        document.fonts.load(`${w} 16px "Noto Sans Arabic"`),
+        document.fonts.load(`${w} 16px "Noto Sans Hebrew"`),
+      ]).then(refreshUI).catch(() => {});
+    }
+  };
+  rtlLbl.append(rtlCb, ' RTL');
+  fontRow.append(familyLbl, boldLbl, rtlLbl);
   body.appendChild(fontRow);
   // ── Row 2: Size slider (only if not fill mode) ──
   if (!isFill) {
@@ -1074,6 +1102,7 @@ function drawBlocksOnCanvas(canvas, blocks, dither, threshold) {
       const layout = block.layout || 'word';
       ctx.fillStyle = '#000';
       ctx.textBaseline = 'top';
+      ctx.direction = block.rtl ? 'rtl' : 'ltr';
       ctx.textAlign = block.align;
       const x = block.align === 'left' ? PAD
                : block.align === 'center' ? PRINT_WIDTH / 2
@@ -1100,14 +1129,17 @@ function drawBlocksOnCanvas(canvas, blocks, dither, threshold) {
       } else if (layout === 'fill-word') {
         const words = block.text.trim().split(/\s+/);
         let lineY = y + PAD;
-        ctx.textAlign = 'left';
+        const wordAlign = block.rtl ? 'right' : 'left';
+        const wordX = block.rtl ? PRINT_WIDTH - PAD : PAD;
+        ctx.textAlign = wordAlign;
         for (const word of words) {
           const fs = getFillFontSize(ctx, word, cssFamily, block.bold, maxW);
           ctx.font = `${bw}${fs}px ${cssFamily}`;
-          ctx.fillText(word, PAD, lineY);
+          ctx.fillText(word, wordX, lineY);
           lineY += fs + FILL_GAP;
         }
       }
+      ctx.direction = 'ltr';
 
       const td = ctx.getImageData(0, y, PRINT_WIDTH, h);
       applyThreshold(td);
@@ -1200,7 +1232,7 @@ function _blocksForBackend(blocks) {
   return blocks
     .filter(b => !(b.type === 'image' && b.tainted))
     .map(b => {
-      if (b.type === 'text')   return { type: 'text', text: b.text, fontName: b.fontName, fontFamily: b.fontFamily || 'sans-serif', fontSize: b.fontSize, bold: b.bold, align: b.align, layout: b.layout };
+      if (b.type === 'text')   return { type: 'text', text: b.text, fontName: b.fontName, fontFamily: b.fontFamily || 'sans-serif', fontSize: b.fontSize, bold: b.bold, rtl: !!b.rtl, align: b.align, layout: b.layout };
       if (b.type === 'image')  return { type: 'image', imageSrc: b.imageSrc };
       if (b.type === 'border') return { type: 'border', thickness: b.thickness, stroke: b.stroke };
       return b;
@@ -1227,7 +1259,7 @@ async function printReceipt() {
 
 function _blocksForBackend(blocks) {
   return blocks.filter(b=>!(b.type==='image'&&b.tainted)).map(b=>{
-    if(b.type==='text') return {type:'text',text:b.text,fontFamily:b.fontFamily,fontSize:b.fontSize,bold:b.bold,align:b.align,layout:b.layout};
+    if(b.type==='text') return {type:'text',text:b.text,fontName:b.fontName,fontFamily:b.fontFamily,fontSize:b.fontSize,bold:b.bold,rtl:!!b.rtl,align:b.align,layout:b.layout};
     if(b.type==='image') return {type:'image',imageSrc:b.imageSrc};
     if(b.type==='border') return {type:'border',thickness:b.thickness,stroke:b.stroke};
     return b;
