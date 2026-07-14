@@ -60,6 +60,14 @@ _BUNDLED_FONTS: dict[tuple[str, bool], str] = {
     ('__rtl_arabic__', True):  'NotoSansArabic-Bold.ttf',
     ('__rtl_hebrew__', False): 'NotoSansHebrew-Regular.ttf',
     ('__rtl_hebrew__', True):  'NotoSansHebrew-Bold.ttf',
+    # CJK scripts: the Latin fonts above have no Han/Kana glyphs, and PIL does no
+    # automatic font fallback, so a CJK block renders as tofu boxes without these.
+    ('__cjk_jp__', False): 'NotoSansJP-Regular.woff2',
+    ('__cjk_jp__', True):  'NotoSansJP-Bold.woff2',
+    ('__cjk_sc__', False): 'NotoSansSC-Regular.woff2',
+    ('__cjk_sc__', True):  'NotoSansSC-Bold.woff2',
+    ('__cjk_kr__', False): 'NotoSansKR-Regular.woff2',
+    ('__cjk_kr__', True):  'NotoSansKR-Bold.woff2',
 }
 
 
@@ -69,6 +77,57 @@ def _rtl_font_name(text: str) -> str:
         if '֐' <= ch <= '׿' or 'יִ' <= ch <= 'ﭏ':
             return '__rtl_hebrew__'
     return '__rtl_arabic__'
+
+
+_han_cover_cache: dict[tuple[str, str], bool] = {}
+
+
+def _font_covers(font_name: str, ch: str) -> bool:
+    """True if the bundled font renders a non-empty glyph for ch (ink present).
+
+    Han ideographs always have ink, so an empty bbox means the codepoint is absent
+    from the font. Used to disambiguate Japanese vs Chinese for kanji-only text: the
+    JP and SC fonts each cover only their own simplified/traditional variants.
+    """
+    key = (font_name, ch)
+    cached = _han_cover_cache.get(key)
+    if cached is None:
+        font = _get_font('sans-serif', 32, False, font_name=font_name)
+        box = font.getbbox(ch)
+        cached = (box[3] - box[1]) > 0
+        _han_cover_cache[key] = cached
+    return cached
+
+
+def _cjk_font_name(text: str) -> Optional[str]:
+    """Pick a bundled CJK font key when text needs one, else None.
+
+    Korean (Hangul present) uses the KR font and Japanese (Hiragana/Katakana) uses
+    the JP font. Han-only (kanji/hanzi) text carries no script signal, so pick the
+    JP or SC font by whichever actually covers more of the ideographs (JP and SC
+    cover only their own traditional/simplified variants), preferring JP on a tie.
+    One font per block, so a block mixing Latin + CJK renders entirely in the CJK
+    font (which also carries Latin glyphs).
+    """
+    han_chars: list[str] = []
+    for ch in text:
+        if ('가' <= ch <= '힣'          # Hangul Syllables
+                or 'ᄀ' <= ch <= 'ᇿ'   # Hangul Jamo
+                or 'ㄱ' <= ch <= 'ㆎ'   # Hangul Compatibility Jamo
+                or 'ﾠ' <= ch <= 'ￜ'): # Halfwidth Hangul
+            return '__cjk_kr__'
+        if '぀' <= ch <= 'ヿ':          # Hiragana + Katakana
+            return '__cjk_jp__'
+        if ('一' <= ch <= '鿿'          # CJK Unified Ideographs
+                or '㐀' <= ch <= '䶿'   # CJK Extension A
+                or '豈' <= ch <= '﫿'   # CJK Compatibility Ideographs
+                or 'ｦ' <= ch <= 'ﾝ'): # Halfwidth Katakana
+            han_chars.append(ch)
+    if not han_chars:
+        return None
+    jp = sum(_font_covers('__cjk_jp__', ch) for ch in han_chars)
+    sc = sum(_font_covers('__cjk_sc__', ch) for ch in han_chars)
+    return '__cjk_jp__' if jp >= sc else '__cjk_sc__'
 
 _font_cache: dict[tuple[str, int, bool], Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]] = {}
 _warned_fallback = False
@@ -208,6 +267,8 @@ def _block_height(draw: ImageDraw.ImageDraw, block: dict) -> int:
         direction = 'rtl' if block.get('rtl') else None
         if direction == 'rtl':
             font_name = _rtl_font_name(text)
+        else:
+            font_name = _cjk_font_name(text) or font_name
         line_h = size * 1.25
 
         if layout == 'single':
@@ -327,6 +388,8 @@ def render_blocks(blocks: list[dict], username: str ="", display_name: str = "",
             direction = 'rtl' if block.get('rtl') else None
             if direction == 'rtl':
                 font_name = _rtl_font_name(text)
+            else:
+                font_name = _cjk_font_name(text) or font_name
             dkw = _dir_kwargs(direction)
             max_w = PRINT_WIDTH - PAD * 2
             line_h = size * 1.25
