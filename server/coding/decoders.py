@@ -112,8 +112,54 @@ def decode_message(data: dict):
         return PrintAck(command_id=data.get("command_id", 0), success=data.get("success", True))
     elif t == "key_ack":
         return KeyAck(command_id=data.get("command_id", 0), success=data.get("success", True))
+
+    # --- Legacy bergcloud-bridge-v1 envelope (original BERG bridge hardware) ---
+    elif t == "BridgeEvent":
+        return _decode_legacy_bridge_event(data)
+    elif t == "DeviceEvent":
+        try:
+            payload = base64.b64decode(data["binary_payload"])
+        except Exception:
+            return UnknownMessage(data)
+        return PrinterEvent(
+            bridge_address=data["bridge_address"],
+            device_address=data["device_address"],
+            payload=payload,
+        )
+    elif t == "BridgeCommandResponse":
+        return KeyAck(command_id=data.get("command_id", 0), success=data.get("return_code", 0) == 0)
+    elif t == "DeviceCommandResponse":
+        return PrintAck(command_id=data.get("command_id", 0), success=data.get("return_code", 0) == 0)
+    elif t == "BridgeLog":
+        return UnknownMessage(data)
     else:
         return UnknownMessage(data)
+
+
+def _decode_legacy_bridge_event(data: dict):
+    """Decode a legacy bergcloud-bridge-v1 BridgeEvent into the same dataclasses
+    used for the little-printer-v1 protocol."""
+    json_payload = data.get("json_payload", {})
+    name = json_payload.get("name")
+    bridge_address = data["bridge_address"]
+
+    if name == "power_on":
+        return BridgeOnline(
+            bridge_address=bridge_address,
+            firmware_version=json_payload.get("firmware_version", ""),
+        )
+    elif name == "device_connect":
+        return PrinterConnected(bridge_address=bridge_address, device_address=json_payload["device_address"])
+    elif name == "device_disconnect":
+        return PrinterDisconnected(bridge_address=bridge_address, device_address=json_payload["device_address"])
+    elif name == "encryption_key_required":
+        addr = json_payload["device_address"]
+        return PrinterJoinRequest(
+            bridge_address=bridge_address,
+            device_address=addr,
+            hardware_xor=bitshuffle.hardware_xor_from_device_address(addr),
+        )
+    return UnknownMessage(data)
 
 
 def decode_printer_event(device_address: str, payload: bytes):

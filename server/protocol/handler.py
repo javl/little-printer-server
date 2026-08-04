@@ -21,9 +21,16 @@ def _get_db() -> Session:
     return SessionLocal()
 
 
+LEGACY_SUBPROTOCOL = "bergcloud-bridge-v1"
+DEFAULT_SUBPROTOCOL = "little-printer-v1"
+
+
 async def accept(websocket: WebSocket) -> None:
     """Accept a new bridge connection and handle its messages until it disconnects."""
-    await websocket.accept(subprotocol="little-printer-v1")
+    offered = websocket.scope.get("subprotocols", [])
+    subprotocol = LEGACY_SUBPROTOCOL if LEGACY_SUBPROTOCOL in offered else DEFAULT_SUBPROTOCOL
+    await websocket.accept(subprotocol=subprotocol)
+    legacy = subprotocol == LEGACY_SUBPROTOCOL
 
     # First message must be bridge_online
     try:
@@ -46,6 +53,7 @@ async def accept(websocket: WebSocket) -> None:
     bridge_conn = registry.BridgeConn(
         websocket=websocket,
         address=msg.bridge_address,
+        legacy=legacy,
     )
     registry.register(bridge_conn)
 

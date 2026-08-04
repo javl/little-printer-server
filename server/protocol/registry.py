@@ -22,13 +22,43 @@ class BridgeConn:
     """
     websocket: WebSocket
     address: str
+    legacy: bool = False  # speaking the original bergcloud-bridge-v1 envelope
     connected_devices: set = field(default_factory=set)
     last_seen: dict = field(default_factory=dict)  # device_address → datetime
 
     async def send(self, msg: dict) -> None:
         """Send a message to the bridge."""
+        if self.legacy:
+            msg = self._to_legacy_envelope(msg)
         logger.debug("→ bridge %s: %s", self.address, msg)
         await self.websocket.send_text(json.dumps(msg, separators=(',', ':')))
+
+    def _to_legacy_envelope(self, msg: dict) -> dict:
+        """Rewrap a flat little-printer-v1 command dict as a bergcloud-bridge-v1
+        BridgeCommand/DeviceCommand envelope for the original bridge firmware."""
+        if msg["type"] == "add_key":
+            return {
+                "type": "BridgeCommand",
+                "bridge_address": self.address,
+                "command_id": msg["command_id"],
+                "timestamp": "0",
+                "json_payload": {
+                    "name": "add_device_encryption_key",
+                    "params": {
+                        "device_address": msg["device_address"],
+                        "encryption_key": msg["key"],
+                    },
+                },
+            }
+        # "print" (and encode_personality, which also emits type "print")
+        return {
+            "type": "DeviceCommand",
+            "bridge_address": self.address,
+            "command_id": msg["command_id"],
+            "timestamp": "0",
+            "device_address": msg["device_address"],
+            "binary_payload": msg["payload"],
+        }
 
     def mark_alive(self, device_address: str) -> None:
         """Mark a device as alive (called when we receive a message from it)."""
