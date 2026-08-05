@@ -22,7 +22,13 @@
   color: #fff;
 }
 .nav-item--active img {
-filter: invert(100%);
+  filter: invert(100%);
+}
+:root[data-theme="dark"] .nav-item--active {
+  color: #000;
+}
+:root[data-theme="dark"] .nav-item--active img {
+  filter: invert(0%);
 }
 /* .nav-item:not(.nav-item--active) img { opacity: 0.75; } */
 
