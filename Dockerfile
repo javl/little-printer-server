@@ -7,6 +7,8 @@ RUN pip install --no-cache-dir -e .
 
 COPY . .
 
+ARG GIT_BRANCH=""
+ENV GIT_BRANCH=${GIT_BRANCH}
 ENV DATABASE_URL=sqlite:///./data.sqlite
 ENV SECRET_KEY=""
 

@@ -3,6 +3,7 @@ import hashlib
 import pathlib
 import subprocess
 from typing import Optional
+from os import getenv
 
 from fastapi import Request, HTTPException
 from fastapi.responses import RedirectResponse
@@ -28,30 +29,13 @@ def _css_hash() -> str:
         h.update(old.read_bytes())
     return h.hexdigest()[:8]
 
-
-def _git_branch() -> str:
-    """Current git branch name, blank if unavailable (e.g. detached HEAD, no git)."""
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True,
-            text=True,
-            timeout=2,
-        )
-        if result.returncode == 0:
-            return result.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return ""
-
-
 _env = Environment(
     loader=FileSystemLoader("server/web/templates"),
     auto_reload=settings.DEBUG,
 )
 _env.globals["css_version"] = _css_hash()
 _env.globals["app_version"] = VERSION
-_env.globals["git_branch"] = _git_branch()
+_env.globals["git_branch"] = getenv("GIT_BRANCH", "")
 templates = Jinja2Templates(env=_env)
 
 
