@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+VERSION = "1.3.2"
+
 
 class Settings:
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./data-dev.sqlite")

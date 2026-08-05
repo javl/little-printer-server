@@ -1,6 +1,7 @@
 """Shared dependencies and helpers for web routes."""
 import hashlib
 import pathlib
+import subprocess
 from typing import Optional
 
 from fastapi import Request, HTTPException
@@ -10,7 +11,7 @@ from jinja2 import Environment, FileSystemLoader
 from sqlalchemy.orm import Session
 
 from server.models.user import User
-from server.config import settings
+from server.config import settings, VERSION
 
 
 def _css_hash() -> str:
@@ -28,11 +29,29 @@ def _css_hash() -> str:
     return h.hexdigest()[:8]
 
 
+def _git_branch() -> str:
+    """Current git branch name, blank if unavailable (e.g. detached HEAD, no git)."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ""
+
+
 _env = Environment(
     loader=FileSystemLoader("server/web/templates"),
     auto_reload=settings.DEBUG,
 )
 _env.globals["css_version"] = _css_hash()
+_env.globals["app_version"] = VERSION
+_env.globals["git_branch"] = _git_branch()
 templates = Jinja2Templates(env=_env)
 
 
