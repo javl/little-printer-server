@@ -9,7 +9,7 @@ services:
     environment:
       DATABASE_URL: postgresql://lp:lp@db:5432/littleprinter
       DEBUG: false
-      APP_BRANCH: ${COOLIFY_BRANCH}
+      GIT_BRANCH: ${COOLIFY_BRANCH}
     volumes:
       - server-data:/app/data
     depends_on:
