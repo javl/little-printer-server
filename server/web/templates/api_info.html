@@ -25,6 +25,7 @@
       <tr><td><code>image_b64</code></td><td>exactly one source</td><td>Base64 image; a <code>data:image/png;base64,…</code> prefix is allowed. Max 10&nbsp;MB.</td></tr>
       <tr><td><code>image_url</code></td><td>exactly one source</td><td>http(s) URL the server fetches. Public hosts only, no redirects, image content-type, max 10&nbsp;MB.</td></tr>
       <tr><td><code>username</code></td><td>optional</td><td>Sender name, also fills the <code>{username}</code> variable.</td></tr>
+      <tr><td><code>face</code></td><td>optional</td><td>Print face after receipt. <code>true</code> or <code>false</code>, defaults to <code>true</code>.</td></tr>
     </tbody>
   </table>
   <p class="note">Provide <strong>exactly one</strong> content source: <code>design_json</code>, <code>image</code>, <code>image_b64</code>, or <code>image_url</code>.</p>

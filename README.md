@@ -134,6 +134,7 @@ curl -X POST http://localhost:8000/api/v1/print \
 | `image` | exactly one source | Uploaded PNG/JPEG file |
 | `image_b64` | exactly one source | Base64 image (optional `data:` prefix); max 10 MB |
 | `image_url` | exactly one source | http(s) URL the server fetches (public hosts only, no redirects, image only, max 10 MB) |
+| `face` | optional | Print face after receipt; `true`/`false`, defaults to `true` |
 
 `design_json` blocks: `text` (`text`, `fontFamily`, `fontSize`, `bold`, `align`,
 `layout`), `image` (`imageSrc` data URL), `border` (`thickness`, `stroke`). Text

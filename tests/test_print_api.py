@@ -329,6 +329,22 @@ class TestApiPrintByKeys:
                             [("image", ("t.png", _png_bytes(), "image/png")), ("image_b64", (None, b64))])
         assert resp.status_code == 400
 
+    def test_face_defaults_to_true(self, client, active_key):
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)), \
+             patch("server.web.api.encoders.encode_print", wraps=__import__("server.coding.encoders", fromlist=["encode_print"]).encode_print) as mock_encode:
+            resp = _post_image(client, [active_key.secret])
+        assert resp.status_code == 200
+        assert mock_encode.call_args.kwargs["face"] is True
+
+    def test_face_false_passed_through(self, client, active_key):
+        import base64
+        b64 = base64.b64encode(_png_bytes()).decode()
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)), \
+             patch("server.web.api.encoders.encode_print", wraps=__import__("server.coding.encoders", fromlist=["encode_print"]).encode_print) as mock_encode:
+            resp = _post_fields(client, [active_key.secret], [("image_b64", (None, b64)), ("face", (None, "false"))])
+        assert resp.status_code == 200
+        assert mock_encode.call_args.kwargs["face"] is False
+
     def test_renders_per_target_with_printername(self, client, publication, active_key):
         # `printer` (named "Alpha", reached via print key) + pub subscriber "Beta".
         from PIL import Image as _Image
@@ -347,6 +363,42 @@ class TestApiPrintByKeys:
         # name ("Alpha"); the other takes the publication title.
         assert len(captured) == 2
         assert set(captured) == {"Alpha", "Daily News"}
+
+
+class TestApiPrintByPrinterId:
+    """POST /api/v1/printer/{printer_id}/print (API-key authenticated)."""
+
+    @pytest.fixture()
+    def api_user(self, db_session, printer):
+        user = User(username="apiuser", display_name="API User", api_key="testapikey123")
+        printer.users.append(user)
+        db_session.add(user)
+        db_session.commit()
+        db_session.refresh(user)
+        return user
+
+    def _post(self, client, printer_id, api_user, extra: dict | None = None):
+        import base64
+        body = {"image_b64": base64.b64encode(_png_bytes()).decode(), **(extra or {})}
+        return client.post(
+            f"/api/v1/printer/{printer_id}/print",
+            json=body,
+            headers={"X-Api-Key": api_user.api_key},
+        )
+
+    def test_face_defaults_to_true(self, client, printer, api_user):
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)), \
+             patch("server.web.api.encoders.encode_print", wraps=__import__("server.coding.encoders", fromlist=["encode_print"]).encode_print) as mock_encode:
+            resp = self._post(client, printer.id, api_user)
+        assert resp.status_code == 200
+        assert mock_encode.call_args.kwargs["face"] is True
+
+    def test_face_false_passed_through(self, client, printer, api_user):
+        with patch("server.protocol.registry.send_to_device", new=AsyncMock(return_value=True)), \
+             patch("server.web.api.encoders.encode_print", wraps=__import__("server.coding.encoders", fromlist=["encode_print"]).encode_print) as mock_encode:
+            resp = self._post(client, printer.id, api_user, {"face": False})
+        assert resp.status_code == 200
+        assert mock_encode.call_args.kwargs["face"] is False
 
 
 class TestImageFetchSSRF:

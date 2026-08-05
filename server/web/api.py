@@ -42,6 +42,7 @@ def _decode_image_b64(value: str) -> bytes:
 class PrintRequest(BaseModel):
     image_b64: str  # base64-encoded PNG
     sender_name: str = ""
+    face: bool = True
 
 
 @router.post("/printer/{printer_id}/print")
@@ -74,7 +75,7 @@ async def api_print(
         pixels_image = pixels_image.rotate(180)
 
     print_id = Message.get_next_print_id(db)
-    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
+    cmd = encoders.encode_print(print_id, printer.device_address, pixels_image, face=body.face, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
     sent = await registry.send_to_device(printer.device_address, cmd)
     if not sent:
         return JSONResponse({"status": "failed"}, status_code=503)
@@ -106,6 +107,7 @@ async def api_print_by_keys(
     image_b64: Annotated[Optional[str], Form()] = None,
     image_url: Annotated[Optional[str], Form()] = None,
     design_json: Annotated[Optional[str], Form()] = None,
+    face: Annotated[bool, Form()] = True,
     db: Session = Depends(get_db),
 ):
     """Print via one or more print keys and/or publication keys.
@@ -213,7 +215,7 @@ async def api_print_by_keys(
 
         send_image = pixels_image.rotate(180) if printer.rotate_180 else pixels_image
         print_id = Message.get_next_print_id(db)
-        cmd = encoders.encode_print(print_id, printer.device_address, send_image, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
+        cmd = encoders.encode_print(print_id, printer.device_address, send_image, face=face, rotate_180=printer.rotate_180, cut_after_print=printer.cut_after_print)
         sent = await registry.send_to_device(printer.device_address, cmd)
 
         buf = io.BytesIO()
