@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-VERSION = "1.3.3"
+VERSION = "1.3.4"
 
 
 class Settings:
