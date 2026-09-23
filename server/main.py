@@ -50,6 +50,10 @@ def create_app() -> FastAPI:
     async def ws_bridge(websocket: WebSocket):
         await handler.accept(websocket)
 
+    @app.get("/health")
+    async def health():
+        return {"status": "ok"}
+
     return app
 
 
