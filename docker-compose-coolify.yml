@@ -3,7 +3,7 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://lp:lp@db:5432/littleprinter
+      DATABASE_URL: postgresql+psycopg2://lp:lp@db:5432/littleprinter
       DEBUG: false
       GIT_BRANCH: ${COOLIFY_BRANCH}
     volumes:
