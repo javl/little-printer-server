@@ -10,8 +10,8 @@ services:
       - server-data:/app/data
     depends_on:
       - db
-   exposes:
-      - 8000
+    expose:
+      - "8000"
   db:
     image: postgres:16-alpine
     environment:
