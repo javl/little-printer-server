@@ -4,6 +4,15 @@ Server for the Little Printer. Handles device pairing, print jobs, and user acco
 
 Built with FastAPI + SQLAlchemy 2.0 + Python 3.12. Heavily based on the [sirius](https://github.com/nordprojects/sirius) server.
 
+## PLEASE READ THIS FIRST!
+I've waited a little while to open-source this because I wanted to prevent immediate fragmentation of the Little Printer users, where everyone hosts their own server and every disconnects from each other. Hosting the only server also meant users would let me know when they ran into issues, instead of simply creating a fix in their own branch.
+
+But in the end I think a lot of people would like to 1. make sure my code doesn't do anything sneaky and 2. own their own devices and services (which the lack of lead to the whole problem this server is solving in the first place).
+
+If you share modified versions of this server, please credit me/this version of the project. And if you add something all users can benefit from, feel free to create a pull request or open an issue to let me know!
+
+~ Jasper
+
 ## Requirements
 
 - Python 3.12+
