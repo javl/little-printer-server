@@ -101,17 +101,31 @@ router = APIRouter()
 @router.get("/printers", response_class=HTMLResponse)
 async def printers_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
+    Message.timeout_updates(db)
     printers = _get_owned_printers(user.id, db)
     pending_claims = _get_pending_claims(user.id, db)
     shared_keys = _get_shared_keys(user.id, db)
     online = {p.device_address for p in printers if registry.device_is_online(p.device_address)}
     online |= {k.printer.device_address for k in shared_keys if registry.device_is_online(k.printer.device_address)}
+    printer_ids = [p.id for p in printers]
+    last_messages = {}
+    if printer_ids:
+        latest_ids = (
+            select(func.max(Message.id))
+            .where(Message.target_printer_id.in_(printer_ids))
+            .group_by(Message.target_printer_id)
+        )
+        last_messages = {
+            m.target_printer_id: m
+            for m in db.query(Message).filter(Message.id.in_(latest_ids)).all()
+        }
     return templates.TemplateResponse(request, "overview.html", {
         "user": user,
         "printers": printers,
         "pending_claims": pending_claims,
         "shared_keys": shared_keys,
         "online": online,
+        "last_messages": last_messages,
     })
 
 
@@ -307,7 +321,8 @@ async def printer_detail(printer_id: int, request: Request, db: Session = Depend
     )
     return templates.TemplateResponse(request, "printer.html", {
         "user": user, "printer": printer, "is_owner": True,
-        "messages": messages, "is_online": registry.device_is_online(printer.device_address),
+        "messages": messages, "last_message": messages[0] if messages else None,
+        "is_online": registry.device_is_online(printer.device_address),
         "key_is_active": True,
     })
 

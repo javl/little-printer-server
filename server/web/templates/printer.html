@@ -6,6 +6,11 @@
   <span class="status {% if is_online %}online{% else %}offline{% endif %}">
     {% if is_online %}Online{% else %}Offline{% endif %}
   </span>
+  {% if last_message %}
+  <span class="status {{ 'offline' if last_message.status == 'failed' else ('online' if last_message.status == 'printed' else 'pending') }}">
+    {{ last_message.status|capitalize }}
+  </span>
+  {% endif %}
 </div>
 
 <div class="btn-row">
@@ -31,12 +36,12 @@
     <td>{{ msg.created.strftime("%Y-%m-%d %H:%M") }}</td>
     <td>{{ msg.sender_name }}</td>
     <td>
-      {% if msg.failure_message %}
+      {% if msg.status == "failed" %}
         <span class="status offline">Failed</span>
-      {% elif msg.response_timestamp %}
+      {% elif msg.status == "printed" %}
         <span class="status online">Printed</span>
       {% else %}
-        <span class="note">Waiting for first connection</span>
+        <span class="status pending">Printing</span>
       {% endif %}
     </td>
     <td>

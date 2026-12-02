@@ -79,6 +79,15 @@
           <span class="leader-dots"></span>
           <strong class="leader-value">{{ printer.times_used }}</strong>
         </div>
+        {% set last_msg = last_messages.get(printer.id) %}
+        {% if last_msg %}
+        <div class="printer-card__meta-row">
+          <span class="label" style="color:var(--lp-ink)">Print status</span>
+          <span class="status {{ 'offline' if last_msg.status == 'failed' else ('online' if last_msg.status == 'printed' else 'pending') }}">
+            {{ last_msg.status|capitalize }}
+          </span>
+        </div>
+        {% endif %}
       </div>
 
       <div class="printer-card__actions">

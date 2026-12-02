@@ -51,6 +51,14 @@ class Message(Base):
             msg.failure_message = "timed out"
         db.commit()
 
+    @property
+    def status(self) -> str:
+        if self.failure_message:
+            return "failed"
+        if self.response_timestamp:
+            return "printed"
+        return "printing"
+
     def __repr__(self) -> str:
         return f"Message {self.print_id}"
 
