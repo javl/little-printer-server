@@ -6,7 +6,7 @@ from fastapi import FastAPI, WebSocket
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from server.config import settings
+from server.config import settings, DEFAULT_SECRET_KEY
 from server.models.user import User
 from server.models.hardware import Bridge, Printer, ClaimCode, PrintKey
 from server.models.messages import Message
@@ -25,6 +25,9 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    if not settings.DEBUG and settings.SECRET_KEY in ("", DEFAULT_SECRET_KEY):
+        raise RuntimeError("SECRET_KEY must be set to a long random value when DEBUG is off")
+
     app = FastAPI(title="Little Printer Server", lifespan=lifespan)
 
     app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)

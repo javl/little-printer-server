@@ -42,13 +42,17 @@ I ordered mine from <a href="https://www.tinytronics.nl/en/development-boards/mi
   </p>
 </section>
 
+{% if manifest_url %}
 <p class="button-row">
-  <esp-web-install-button manifest="https://jaspervanloenen.com/lp_esp32-c6_firmware/download.php?file=manifest.json">
+  <esp-web-install-button manifest="{{ manifest_url }}">
     <span class="unsupported-message" slot="unsupported">
       Your current browser does not support Web Serial. Please use Chrome or Edge.
     </span>
   </esp-web-install-button>
 </p>
+{% else %}
+<p>Firmware installer not configured on this server (set <code>ESP_FIRMWARE_MANIFEST_URL</code>).</p>
+{% endif %}
 
 
 

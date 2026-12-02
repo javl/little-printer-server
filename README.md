@@ -238,3 +238,4 @@ The bridge and server speak the `little-printer-v1` WebSocket subprotocol.
 | `DATABASE_URL` | No | SQLAlchemy URL. Defaults to `sqlite:///./data-dev.sqlite` |
 | `SECRET_KEY` | **Yes (prod)** | Signs session cookies. Use a long random string. |
 | `DEBUG` | No | Set to `true` for debug logging |
+| `ESP_FIRMWARE_MANIFEST_URL` | No | ESP Web Tools manifest URL for the ESP bridge installer page. Installer hidden if unset. |
