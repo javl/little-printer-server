@@ -4,12 +4,18 @@ Server for the Little Printer. Handles device pairing, print jobs, and user acco
 
 Built with FastAPI + SQLAlchemy 2.0 + Python 3.12. Heavily based on the [sirius](https://github.com/nordprojects/sirius) server.
 
+Printers connect to this server through a bridge, such as the [little-printer-esp-bridge](https://github.com/javl/little-printer-esp-bridge) firmware for the ESP32-C6.
+
 ## PLEASE READ THIS FIRST!
-I've waited a little while to open-source this because I wanted to prevent immediate fragmentation of the Little Printer users, where everyone hosts their own server and every disconnects from each other. Hosting the only server also meant users would let me know when they ran into issues, instead of simply creating a fix in their own branch.
+I've waited a little while to open-source this because I wanted to prevent immediate fragmentation of the remaining Little Printer users when everyone hosts their own server. Hosting the only server and ESP firmware also meant users would let me know when they ran into issues, instead of simply creating a fix in their own branch.
 
-But in the end I think a lot of people would like to 1. make sure my code doesn't do anything sneaky and 2. own their own devices and services (which the lack of lead to the whole problem this server is solving in the first place).
+But in the end I think a lot of people would like to:
 
-If you share modified versions of this server, please credit me/this version of the project. And if you add something all users can benefit from, feel free to create a pull request or open an issue to let me know!
+ 1. make sure my code doesn't do anything sneaky
+ 2. own their own devices and services
+ 3. have access to all the code to prevent another mass extinction of Little Printers if my server were to disappear.
+
+So, feel free to use this code in any way you like, but please credit me/this version of the project when you share it further. And if you fix or add something all users can benefit from, feel free to create a pull request or open an issue to let me know!
 
 ~ Jasper
 
